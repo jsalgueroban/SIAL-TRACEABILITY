@@ -83,7 +83,7 @@
   "notes": [],
   "alerts": [],
   "history": [],
-  "prior": "Sin arrastres en la simulación.",
+  "prior": "Sin viajes anteriores en el alcance revisado.",
   "Camiones": "Un recorrido completado",
   "company": "C.I. BANASAN S.A.S.",
   "pallets_verified": true,
@@ -161,6 +161,10 @@
         "count": 1,
         "last": "2026-01-08T08:40:00-05:00"
       }
+    },
+    "carryover": {
+      "coverage": "complete",
+      "items": []
     }
   }
 }

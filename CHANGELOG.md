@@ -1,5 +1,9 @@
 # Historial
 
+## v1.2.0
+
+Activación independiente, separación de consultas de sesión y contexto de WhatsApp, clasificación de viajes anteriores con respaldo y exclusión del denominador diario.
+
 ## v1.1.1
 
 Comprobación de sesiones en el navegador interno, inicio de sesión asistido y recuperación del avance tras expiración. WhatsApp opcional.

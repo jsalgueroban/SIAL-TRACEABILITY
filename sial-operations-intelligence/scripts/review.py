@@ -77,7 +77,41 @@ def editorial(chat):
                   "Texto distinto del aprobado")
 
 
+def prior_summary(r):
+    from datetime import date
+    day = date.fromisoformat(r["day"])
+    data = r["audit"].get("carryover", {})
+    scope = data.get("coverage")
+    rows = data.get("items")
+    check(scope in ("complete","partial","unknown") and isinstance(rows,list),
+          "Declarar cobertura de viajes anteriores")
+    check(scope!="unknown" or not rows, "Cobertura incompatible")
+    seen = {str(t["id"]) for t in r["trips"]}
+    labels = {"open":"Abiertos sin actividad comprobada", "active":"Con movimiento",
+              "pending":"Pendientes operativos confirmados", "interrupted":"Interrumpidos",
+              "administrative":"Cierres administrativos", "closed":"Recorridos terminados",
+              "unverified":"Sin verificar"}
+    groups = {key:[] for key in labels}
+    for row in rows:
+        op = str(row.get("id") or "").strip()
+        state = row.get("state")
+        check(op and op not in seen and date.fromisoformat(row["day"]) < day,
+              "OP repetida o ajena a jornadas anteriores")
+        seen.add(op)
+        check(state in labels and str(row.get("basis") or "").strip(), "Falta evidencia de estado")
+        if state=="pending":
+            check(row.get("actionable") is True and str(row.get("next") or "").strip()
+                  and row.get("confirmed_by") in ("trace","responsible"),
+                  "Abierto no demuestra pendiente operativo")
+        groups[state].append(op)
+    if not rows:
+        return "Sin viajes anteriores en el alcance revisado." if scope=="complete" else "Viajes anteriores sin cobertura completa."
+    parts = [f"{labels[k]} ({len(v)}) · {', '.join(v)}" for k,v in groups.items() if v]
+    return ("Cobertura parcial. " if scope=="partial" else "") + " / ".join(parts)
+
+
 def review(r):
+    r["prior"] = prior_summary(r)
     audit=r["audit"]
     pending=[]
     ids={t["id"] for t in r["trips"]}

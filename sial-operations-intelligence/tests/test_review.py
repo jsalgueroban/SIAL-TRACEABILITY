@@ -146,3 +146,18 @@ class Coverage(unittest.TestCase):
         self.assertRaises(ValueError,layout,self.r,*document(self.r))
         self.r['notes']=[call['final']]
         layout(self.r,*document(self.r))
+
+    def test_carryover(self):
+        row=dict(id="A",day="2025-12-31",state="open",basis="Ficha abierta")
+        self.a["carryover"]=dict(coverage="complete",items=[row])
+        review(self.r)
+        self.assertNotIn("Pendientes",self.r["prior"])
+        row["state"]="pending"
+        self.assertRaises(ValueError,review,self.r)
+        row.update(actionable=True,confirmed_by="trace",**{"next":"Recibir carga"})
+        review(self.r)
+        self.assertIn("Pendientes operativos confirmados",self.r["prior"])
+        row["id"]=self.t["id"]
+        self.assertRaises(ValueError,review,self.r)
+        row.update(id="B",day=self.r["day"])
+        self.assertRaises(ValueError,review,self.r)
