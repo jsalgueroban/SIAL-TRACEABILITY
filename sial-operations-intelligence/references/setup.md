@@ -2,7 +2,7 @@
 
 Al solicitar un reporte operativo, el asistente debe [confirmar la jornada y las sesiones](intake.md) antes de navegar. El generador local no interactúa con las sesiones.
 
-1. Extraer la carpeta sial-operations-intelligence completa en la ubicación de skills del asistente. En Codex personal puede usarse `~/.agents/skills/sial-operations-intelligence`. Conservar copia de cualquier versión existente. Reiniciar la sesión para descubrir la skill.
+1. Instalar desde Git siguiendo [el procedimiento del agente](https://github.com/jsalgueroban/SIAL-TRACEABILITY/blob/main/AGENTS.md). En Codex personal puede usarse `~/.agents/skills/sial-operations-intelligence`. Conservar copia de cualquier versión existente. Reiniciar la sesión para descubrir la skill.
 2. Usar SIAL web en el navegador interno. WhatsApp Web es opcional. Consultar [alcance y alternativas](internal.md).
 3. Para generar reportes, usar Python 3.11 o posterior, PyMuPDF y Chrome, Chromium o Edge. Desde la carpeta de la skill, con un entorno Python propio, ejecutar:
 
@@ -19,4 +19,4 @@ Si el navegador no se detecta, definir SIAL_CHROME con la ruta absoluta al ejecu
 
 Los originales de marca son para uso autorizado de Banasan y SIAL. Poppins se distribuye con su licencia en assets/Poppins-OFL.txt. No guardar cortes operativos, conversaciones ni perfiles de usuario en el paquete.
 
-Para un chat nuevo, abrir la carpeta extraída y solicitar el seguimiento indicando el día. Atender el formulario inicial y las aclaraciones de discrepancias. Leer [ejecución independiente](independent.md). No suministrar informes anteriores.
+Para un chat nuevo, solicitar el seguimiento indicando el día. Atender el formulario inicial y las aclaraciones de discrepancias. Leer [ejecución independiente](independent.md). No suministrar informes anteriores.

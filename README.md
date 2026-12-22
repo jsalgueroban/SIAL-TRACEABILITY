@@ -1,11 +1,27 @@
 # SIAL Traceability
 
-Skill de seguimiento de operaciones para Codex. [Descargar v1.0.0](dist/sial-operations-intelligence-v1.0.0.zip) · [SHA-256](dist/SHA256SUMS)
+Skill de Codex para el seguimiento de operaciones SIAL. Genera un resumen PNG, un PDF y un detalle HTML. Usa SIAL Web en el navegador interno. El contexto de WhatsApp y llamadas es opcional.
 
-## Instalación
-Verificar el hash del ZIP. Extraer la carpeta sial-operations-intelligence en la ubicación de skills de Codex, respaldando y comparando cualquier copia anterior. Reiniciar el chat. Consultar [requisitos](sial-operations-intelligence/references/setup.md).
+## Instalar con Codex
 
-Invocar «Usa $sial-operations-intelligence y genera el reporte de la operación». Confirmar jornada y sesión interna. WhatsApp es opcional. Las observaciones requieren aprobación. No compartir credenciales, chats, cortes ni informes de producción en el repositorio.
+Copia este mensaje en un chat con acceso a Git y al repositorio.
 
-## Versionado
-La carpeta de la skill en este repositorio es la fuente de distribución. Usar versiones semánticas y etiquetas vMAJOR.MINOR.PATCH. Para publicar, actualizar SKILL.md, CHANGELOG.md y el enlace de descarga. Desde la raíz ejecutar python -B package_skill.py X.Y.Z. Revisar el ejemplo y los cambios antes de publicar el commit y la etiqueta. No sustituir versiones publicadas.
+> Instala la skill SIAL Traceability desde https://github.com/jsalgueroban/SIAL-TRACEABILITY.git. Lee AGENTS.md, usa la última versión estable, verifica la instalación y dime qué versión quedó activa.
+
+## Actualizar con Codex
+
+> Actualiza SIAL Traceability desde https://github.com/jsalgueroban/SIAL-TRACEABILITY.git siguiendo AGENTS.md. Conserva mis cambios locales, verifica la instalación e indica la versión anterior, la nueva y el respaldo.
+
+El mismo instalador sirve para ambos casos. Si ya tienes la versión vigente, ejecuta las pruebas sin sustituirla. Si detecta cambios locales desconocidos, se detiene. La actualización se realiza a petición del usuario.
+
+## Generar un reporte
+
+Abre un chat nuevo después de instalar o actualizar y escribe lo siguiente.
+
+> Usa $sial-operations-intelligence y genera el reporte de la operación.
+
+Confirma la jornada y el acceso a SIAL. Si deseas contexto adicional, ofrece el grupo SIAL o los chats de soporte autorizados. Revisa las propuestas antes de incluirlas. El corte interno se conserva fuera del repositorio.
+
+## Requisitos y mantenimiento
+
+Git, Python 3.11 o posterior, PyMuPDF y Chrome, Chromium o Edge para renderizar. Consulta [instrucciones para agentes](AGENTS.md), [requisitos y prueba ficticia](sial-operations-intelligence/references/setup.md) e [historial de versiones](CHANGELOG.md). La fuente de distribución es la última etiqueta estable de Git.
