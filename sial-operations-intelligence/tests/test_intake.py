@@ -7,14 +7,14 @@ from intake import plan
 
 
 class Intake(unittest.TestCase):
-    def test_two_questions(self):
+    def test_day_only(self):
         state, q = plan(today=date(2027,1,1))
-        self.assertEqual((state,len(q)),("PREGUNTAR",2))
+        self.assertEqual((state,len(q)),("PREGUNTAR",1))
         self.assertIn("31/12/2026",q[0])
         self.assertIn("01/01/2027",q[0])
 
     def test_explicit_day(self):
-        self.assertEqual(len(plan("ayer")[1]),1)
+        self.assertEqual(plan("ayer")[0],"DETECTAR")
 
     def test_partial_reply(self):
         self.assertEqual(plan("hoy","si")[1][-1],"SIAL web")
@@ -35,6 +35,11 @@ class Intake(unittest.TestCase):
         self.assertEqual(plan("2027-01-01","si","si",today=date(2026,12,31))[0],"PREGUNTAR")
 
     def test_invalid_answers(self):
-        self.assertEqual(plan("hoy","quizá","si")[0],"PREGUNTAR")
+        self.assertEqual(plan("hoy","quizá","si")[0],"DETECTAR")
         with self.assertRaises(ValueError):
             plan("2026-02-29","si","si")
+
+    def test_optional_login(self):
+        self.assertEqual(plan("ayer","si","login")[0],"VINCULAR")
+        self.assertEqual(plan("ayer","si","login",True)[0],"VERIFICAR")
+        self.assertEqual(plan("ayer","no","login")[0],"ESPERAR")

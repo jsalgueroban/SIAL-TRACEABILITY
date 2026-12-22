@@ -20,7 +20,7 @@ Abre un chat nuevo después de instalar o actualizar y escribe lo siguiente.
 
 > Usa $sial-operations-intelligence y genera el reporte de la operación.
 
-Confirma la jornada y el acceso a SIAL. Si deseas contexto adicional, ofrece el grupo SIAL o los chats de soporte autorizados. Revisa las propuestas antes de incluirlas. El corte interno se conserva fuera del repositorio.
+Indica la jornada. El agente verifica la sesión de SIAL y la empresa en el navegador interno. Si falta autenticación, inicia sesión directamente allí. WhatsApp solo se comprueba si solicitas ese contexto. Nunca escribas contraseñas ni códigos en el chat. Si deseas contexto adicional, ofrece el grupo SIAL o los chats de soporte autorizados. Revisa las propuestas antes de incluirlas. El corte interno se conserva fuera del repositorio.
 
 ## Requisitos y mantenimiento
 

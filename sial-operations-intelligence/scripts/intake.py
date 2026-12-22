@@ -11,7 +11,7 @@ def plan(day=None, sial=None, whatsapp=None, only_sial=False, today=None):
     questions = []
     if sial not in ("si", "no"):
         sial = None
-    if whatsapp not in ("si", "no"):
+    if whatsapp not in ("si", "no", "login"):
         whatsapp = None
     if day in ("ayer", "hoy"):
         day = (yesterday if day == "ayer" else today).isoformat()
@@ -20,12 +20,14 @@ def plan(day=None, sial=None, whatsapp=None, only_sial=False, today=None):
                          f"Ayer ({yesterday:%d/%m/%Y}) · Hoy ({today:%d/%m/%Y}) · Otra fecha.")
     elif date.fromisoformat(day) > today:
         questions.append("La jornada indicada es futura. ¿Qué fecha ya iniciada quieres consultar?")
-    if sial is None:
-        questions.append("¿Tienes SIAL web abierto en el navegador interno?")
     if questions:
         return "PREGUNTAR", questions
+    if sial is None:
+        return "DETECTAR", [day, "Comprobar sesión y empresa en SIAL web"]
     if sial == "no":
         return "ESPERAR", ["Abre SIAL web e inicia sesión. Avísame cuando esté listo."]
+    if whatsapp == "login" and not only_sial:
+        return "VINCULAR", [day, "Vincula WhatsApp Web para añadir contexto o continúa solo con SIAL."]
     only_sial = only_sial or whatsapp != "si"
     return "VERIFICAR", [day, "SIAL web" if only_sial else "WhatsApp Web y SIAL web"]
 
@@ -34,7 +36,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     parser.add_argument("--dia", help="ayer, hoy o AAAA-MM-DD")
     parser.add_argument("--sial", choices=["si", "no"])
-    parser.add_argument("--whatsapp", choices=["si", "no"])
+    parser.add_argument("--whatsapp", choices=["si", "no", "login"])
     parser.add_argument("--solo-sial", action="store_true")
     args = parser.parse_args()
     try:

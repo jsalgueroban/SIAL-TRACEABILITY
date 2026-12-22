@@ -9,7 +9,7 @@ description: Activar para «genera el reporte de la operación» o seguimiento d
 Si el usuario solicita actualizar o instalar SIAL Traceability, seguir AGENTS.md de https://github.com/jsalgueroban/SIAL-TRACEABILITY.git en su última etiqueta estable. No iniciar reportes ni actualizar durante un reporte.
 
 ## Control obligatorio
-Versión 1.1.0. Al recibir una orden breve de reporte, aplicar esta guía sin consultar historiales. Confirmar el producto si hay ambigüedad. Leer [controles de publicación](references/release.md) antes de extraer.
+Versión 1.1.1. Al recibir una orden breve de reporte, aplicar esta guía sin consultar historiales. Confirmar el producto si hay ambigüedad. Leer [controles de publicación](references/release.md) antes de extraer.
 Aplicar primero [navegación interna y alcance opcional](references/internal.md). Prevalece sobre cualquier indicación de Chrome o WhatsApp obligatorio. Solo para Chrome externo aplicar [reserva y recuperación](references/chrome.md).
 Antes de buscar contexto, limitarse a este paquete y las respuestas de la ejecución actual. No listar ni leer hilos, recuerdos, informes o carpetas de ejecuciones anteriores para identificar la operación. Si no está claro el producto, confirmarlo en el formulario inicial.
 Leer [ejecución por lotes y aprobación editorial](references/proposal.md) antes de iniciar. Prevalece sobre instrucciones anteriores de consulta y cierre. Ningún texto derivado de WhatsApp entra en los entregables sin que el solicitante haya visto y decidido la propuesta exacta.
@@ -19,11 +19,11 @@ Tras el formulario y antes de extraer, leer [cobertura y conciliación](referenc
 Trabajar en lectura con SIAL web en el navegador interno. WhatsApp Web y el contexto aportado por el solicitante son complementarios. Seguir [instalación y prueba](references/setup.md).
 
 ## Inicio obligatorio antes de consultar
-Usar el formulario nativo de Codex para la fecha y el acceso a SIAL que falten. Solo si no está disponible, preguntar en texto. El escritorio requiere autorización explícita según references/chrome.md.
+Usar el formulario nativo de Codex para la fecha y las ambigüedades de alcance. Solo si no está disponible, preguntar en texto. El escritorio requiere autorización explícita según references/chrome.md.
 Para cada nueva ejecución de un reporte o actualización, antes de controlar el navegador, extraer datos o generar archivos, preguntar en un único formulario todo lo que falte y esperar respuesta. No seleccionar opciones por defecto. No asumir que las sesiones de una jornada anterior siguen activas.
 
 1. ¿Quieres el reporte de operaciones de ayer o el de hoy? Solo si el usuario no especificó la jornada. Mostrar las dos fechas completas de Colombia y admitir otra fecha. Si dice «actualiza el reporte» sin fecha, preguntar también. Una referencia explícita a un informe fechado identifica la jornada.
-2. ¿Tienes SIAL web abierto en el navegador interno?
+2. Con la jornada definida, comprobar directamente el estado visible de las sesiones según [verificación de acceso](internal.md). No preguntar si están abiertas cuando se pueden verificar. Pedir inicio de sesión únicamente si se requiere.
 Avisar sin añadir una pregunta obligatoria al formulario. «Generaré el reporte con SIAL. Si quieres que contraste las novedades, abre WhatsApp Web con la cuenta de soporte e indica los chats de la jornada. También sirve tu cuenta para consultar solo el grupo SIAL. Si en llamadas se trataron situaciones que no aparecen en los chats, cuéntame qué ocurrió y a qué finca o viaje corresponde».
 
 Aceptar respuestas ya dadas explícitamente para esta ejecución. Ante respuesta parcial preguntar solo lo faltante. Si el usuario excluye WhatsApp, respetar el alcance. No interpretar silencio, saludo o tiempo transcurrido como confirmación. Aplicar [decisión de inicio](references/intake.md) antes de avanzar. No continuar si falta una respuesta necesaria. La comprobación local de la instalación, el diseño de un informe existente y las pruebas ficticias no requieren sesiones.
