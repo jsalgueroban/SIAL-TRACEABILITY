@@ -48,6 +48,11 @@ class Coverage(unittest.TestCase):
         ev['source']='approved_completion'
         self.assertEqual(review(self.r),[])
 
+        ev['source']='approval_event'
+        self.assertEqual(review(self.r),[])
+        ev['time']='08:13'
+        self.assertRaises(ValueError,review,self.r)
+
     def test_origin(self):
         rows=[dict(sscc=str(i).zfill(18),farm='A',at=at+'-05:00') for i,at in enumerate(['2025-01-01T23:50','2025-01-02T00:01'])]
         codes=[x['sscc'] for x in rows]

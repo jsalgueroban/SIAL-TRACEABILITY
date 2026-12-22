@@ -173,8 +173,8 @@ def review(r):
             for j in (3,4,8,9):
                 if ":" in c[j]:
                     ev=inspections.get(op,{}).get(str(j),{})
-                    check(ev.get("source")=="approved_completion" and ev.get("time")==c[j],
-                          f"{op}: comprobar finalización aprobada de inspección {j}")
+                    check(ev.get("source") in ("approved_completion", "approval_event") and ev.get("time")==c[j],
+                          f"{op}: comprobar hora de aprobación o finalización de inspección {j}")
 
         if "ST" in c or "SO" in c:
             check(bool(t.get("stop_basis","").strip()),f"{op}: justificar el fin de la traza")

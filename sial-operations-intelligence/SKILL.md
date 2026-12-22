@@ -9,7 +9,7 @@ description: Activar para «genera el reporte de la operación» o seguimiento d
 Si el usuario solicita actualizar o instalar SIAL Traceability, seguir AGENTS.md de https://github.com/jsalgueroban/SIAL-TRACEABILITY.git en su última etiqueta estable. No iniciar reportes ni actualizar durante un reporte.
 
 ## Control obligatorio
-Versión 1.2.0. Abrir únicamente la copia instalada. Antes de calcular los indicadores aplicar [clasificación de arrastres](references/prior.md). Al recibir una orden breve de reporte, aplicar esta guía sin consultar historiales. Confirmar el producto si hay ambigüedad. Leer [controles de publicación](references/release.md) antes de extraer.
+Versión 1.2.1. Abrir únicamente la copia instalada. Antes de calcular los indicadores aplicar [clasificación de arrastres](references/prior.md). Al recibir una orden breve de reporte, aplicar esta guía sin consultar historiales. Confirmar el producto si hay ambigüedad. Leer [controles de publicación](references/release.md) antes de extraer.
 Aplicar primero [navegación interna y alcance opcional](references/internal.md). Prevalece sobre cualquier indicación de Chrome o WhatsApp obligatorio. Solo para Chrome externo aplicar [reserva y recuperación](references/chrome.md).
 Antes de buscar contexto, limitarse a este paquete y las respuestas de la ejecución actual. No listar ni leer hilos, recuerdos, informes o carpetas de ejecuciones anteriores para identificar la operación. Si no está claro el producto, confirmarlo en el formulario inicial.
 Leer [ejecución por lotes y aprobación editorial](references/proposal.md) antes de iniciar. Prevalece sobre instrucciones anteriores de consulta y cierre. Ningún texto derivado de WhatsApp entra en los entregables sin que el solicitante haya visto y decidido la propuesta exacta.
@@ -46,4 +46,6 @@ Leer y aplicar [extracción independiente y recuperación de Chrome](references/
 6. Aplicar el [estándar visual y control de aceptación](references/brand.md). Revisar PNG, PDF y HTML antes de enlazarlos. Informar fecha, hora y cobertura real de cada fuente. Reservar corte.json para uso interno. No adjuntar chats, identificadores personales, fotos ni audios a los entregables.
 
 ## Límites
+Antes de preguntar por causas inciertas aplicar [selección de contexto](references/proposal.md). Si no hay elección previa, recomendar WhatsApp una vez en formulario nativo. La invitación inicial o el silencio no constituyen una elección. Verificar primero los hitos de aprobación con hora en Contenedores según [control de cobertura](references/completion.md).
+
 Sin WhatsApp, generar el reporte normal de SIAL sin esperar autorización adicional. Declarar la limitación y excluir inferencias sobre mensajes no vistos. Si no hay sesión autorizada de SIAL ni corte verificable, solicitar acceso al navegador o un corte web compatible. No presentar un informe anterior como consulta nueva. Si el usuario pide una acción sobre registros, detener la consulta al informar el diagnóstico y separar esa petición del seguimiento.

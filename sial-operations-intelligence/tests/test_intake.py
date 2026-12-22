@@ -3,10 +3,18 @@ from pathlib import Path
 import sys
 import unittest
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]/"scripts"))
-from intake import plan
+from intake import plan, context_plan
 
 
 class Intake(unittest.TestCase):
+    def test_context(self):
+        state, choices = context_plan()
+        self.assertEqual((state, len(choices)), ("RECOMENDAR", 4))
+        for choice, expected in zip(("soporte","grupo","manual","sial"),
+                                    ("CONSULTAR","CONSULTAR","MANUAL","SOLO_SIAL")):
+            self.assertEqual(context_plan(choice)[0], expected)
+        self.assertRaises(ValueError, context_plan, "unknown")
+
     def test_day_only(self):
         state, q = plan(today=date(2027,1,1))
         self.assertEqual((state,len(q)),("PREGUNTAR",1))

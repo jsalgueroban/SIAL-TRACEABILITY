@@ -1,5 +1,10 @@
 # Historial
 
+## v1.2.1
+
+- Recomendar WhatsApp ante causas inciertas antes de preguntar por incidentes. Respetar alcance y exclusiones.
+- Distinguir la aprobación fechada en la traza de una finalización explícita. Separar origen, finca y retorno.
+
 ## v1.2.0
 
 Activación independiente, separación de consultas de sesión y contexto de WhatsApp, clasificación de viajes anteriores con respaldo y exclusión del denominador diario.

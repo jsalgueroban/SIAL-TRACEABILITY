@@ -32,13 +32,35 @@ def plan(day=None, sial=None, whatsapp=None, only_sial=False, today=None):
     return "VERIFICAR", [day, "SIAL web" if only_sial else "WhatsApp Web y SIAL web"]
 
 
+CONTEXT = {
+    "soporte": "WhatsApp de soporte SIAL, grupo y chats de soporte autorizados (recomendado)",
+    "grupo": "Mi WhatsApp, solo el grupo SIAL",
+    "manual": "Aportar contexto directamente, incluidas llamadas",
+    "sial": "Continuar solo con SIAL",
+}
+
+
+def context_plan(choice=None):
+    if choice is None:
+        return "RECOMENDAR", list(CONTEXT.values())
+    if choice not in CONTEXT:
+        raise ValueError("Alcance desconocido")
+    return {"manual": "MANUAL", "sial": "SOLO_SIAL"}.get(choice, "CONSULTAR"), [CONTEXT[choice]]
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     parser.add_argument("--dia", help="ayer, hoy o AAAA-MM-DD")
     parser.add_argument("--sial", choices=["si", "no"])
     parser.add_argument("--whatsapp", choices=["si", "no", "login"])
     parser.add_argument("--solo-sial", action="store_true")
+    parser.add_argument("--incidencias", action="store_true")
+    parser.add_argument("--contexto", choices=CONTEXT)
     args = parser.parse_args()
+    if args.incidencias:
+        state, lines = context_plan("sial" if args.solo_sial or args.whatsapp == "no" else args.contexto)
+        print(state, *lines, sep="\n")
+        raise SystemExit(0)
     try:
         state, lines = plan(args.dia, args.sial, args.whatsapp, args.solo_sial)
     except ValueError:
