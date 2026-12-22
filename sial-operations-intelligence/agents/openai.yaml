@@ -1,0 +1,5 @@
+interface:
+  display_name: "SIAL · Seguimiento de operaciones"
+  short_description: "Reporte de SIAL con contexto opcional de soporte"
+  icon_large: "./assets/isotipo-sial.svg"
+  default_prompt: "Usa $sial-operations-intelligence con SIAL interno y ofrece contexto opcional de WhatsApp y llamadas."

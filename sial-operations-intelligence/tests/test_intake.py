@@ -1,0 +1,40 @@
+from datetime import date
+from pathlib import Path
+import sys
+import unittest
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]/"scripts"))
+from intake import plan
+
+
+class Intake(unittest.TestCase):
+    def test_two_questions(self):
+        state, q = plan(today=date(2027,1,1))
+        self.assertEqual((state,len(q)),("PREGUNTAR",2))
+        self.assertIn("31/12/2026",q[0])
+        self.assertIn("01/01/2027",q[0])
+
+    def test_explicit_day(self):
+        self.assertEqual(len(plan("ayer")[1]),1)
+
+    def test_partial_reply(self):
+        self.assertEqual(plan("hoy","si")[1][-1],"SIAL web")
+
+    def test_no_sial(self):
+        self.assertEqual(plan("ayer","no","si")[0],"ESPERAR")
+
+    def test_no_chat(self):
+        self.assertEqual(plan("ayer","si","no")[0],"VERIFICAR")
+
+    def test_explicit_scope(self):
+        self.assertEqual(plan("hoy","si",only_sial=True,today=date(2026,1,1)),("VERIFICAR",["2026-01-01","SIAL web"]))
+
+    def test_all_answered(self):
+        self.assertEqual(plan("ayer","si","si",today=date(2024,3,1)),("VERIFICAR",["2024-02-29","WhatsApp Web y SIAL web"]))
+
+    def test_future(self):
+        self.assertEqual(plan("2027-01-01","si","si",today=date(2026,12,31))[0],"PREGUNTAR")
+
+    def test_invalid_answers(self):
+        self.assertEqual(plan("hoy","quizá","si")[0],"PREGUNTAR")
+        with self.assertRaises(ValueError):
+            plan("2026-02-29","si","si")

@@ -1,0 +1,166 @@
+{
+  "trips_verified": true,
+  "format": "sial-daily-v1",
+  "day": "2026-01-08",
+  "cut": "2026-01-08T14:00:00-05:00",
+  "week": 2,
+  "status": "En curso",
+  "title": "Demostración ficticia · Un viaje completado",
+  "source": "SIAL web",
+  "source_note": "Simulación sin consultas reales. No utilizar como reporte operativo.",
+  "trips": [
+    {
+      "id": "1",
+      "kind": "Camión",
+      "label": "1 · DEMO · Finca A",
+      "cells": [
+        "08:00",
+        "09:00",
+        "08:40",
+        "09:30",
+        "09:31",
+        "10:00",
+        "10:05",
+        "10:20"
+      ],
+      "closed": true,
+      "detail": "Demostración de recorrido con una sola visita.",
+      "vehicle_events": {
+        "1": {
+          "source": "vehicle_trace",
+          "op": "1",
+          "plate": "DEMO",
+          "event": "farm_in",
+          "location": "A",
+          "at": "2026-01-08T09:00-05:00"
+        },
+        "4": {
+          "source": "vehicle_trace",
+          "op": "1",
+          "plate": "DEMO",
+          "event": "farm_out",
+          "location": "A",
+          "at": "2026-01-08T09:31-05:00"
+        },
+        "5": {
+          "source": "vehicle_trace",
+          "op": "1",
+          "plate": "DEMO",
+          "event": "port_in",
+          "location": "Puerto",
+          "at": "2026-01-08T10:00-05:00"
+        },
+        "7": {
+          "source": "vehicle_trace",
+          "op": "1",
+          "plate": "DEMO",
+          "event": "port_out",
+          "location": "Puerto",
+          "at": "2026-01-08T10:20-05:00"
+        }
+      }
+    }
+  ],
+  "units": [],
+  "equipment_verified": true,
+  "farms": [
+    {
+      "id": "Finca A",
+      "first": "08:40",
+      "last": "08:40",
+      "counts": [
+        0,
+        0,
+        0,
+        1,
+        0,
+        0
+      ],
+      "linked": 1
+    }
+  ],
+  "unique": 1,
+  "notes": [],
+  "alerts": [],
+  "history": [],
+  "prior": "Sin arrastres en la simulación.",
+  "Camiones": "Un recorrido completado",
+  "company": "C.I. BANASAN S.A.S.",
+  "pallets_verified": true,
+  "audit": {
+    "fresh": true,
+    "conflicts": [],
+    "whatsapp": {
+      "status": "complete",
+      "scope": "Simulación de texto, sin adjuntos",
+      "text": "reviewed",
+      "replies": "absent",
+      "photos": "absent",
+      "audio": "absent",
+      "counts": {
+        "photos": [
+          0,
+          0
+        ],
+        "audio": [
+          0,
+          0
+        ],
+        "replies": [
+          0,
+          0
+        ]
+      },
+      "window": "Simulación de jornada hasta el corte",
+      "analysis_done": true,
+      "proposals": [],
+      "empty_reason": "Simulación sin novedades"
+    },
+    "trips": {
+      "status": "complete",
+      "scope": "Ejemplo sintético a las 14:00",
+      "total": 1,
+      "ranges": [
+        [
+          1,
+          1
+        ]
+      ],
+      "selected": 1
+    },
+    "equipment": {
+      "status": "complete",
+      "scope": "Ejemplo sintético a las 14:00",
+      "total": 0,
+      "ranges": [],
+      "selected": 0
+    },
+    "pallets": {
+      "status": "complete",
+      "scope": "Ejemplo sintético a las 14:00",
+      "total": 1,
+      "ranges": [
+        [
+          1,
+          1
+        ]
+      ],
+      "selected": 1
+    },
+    "errors": {
+      "status": "complete",
+      "scope": "Ejemplo sintético a las 14:00",
+      "total": 0,
+      "ranges": [],
+      "selected": 0
+    },
+    "destinations_reviewed": true,
+    "inspections": {},
+    "manifests": {
+      "1": {
+        "count": 1,
+        "last": "2026-01-08T08:40:00-05:00"
+      }
+    }
+  }
+}
