@@ -146,8 +146,10 @@ def sequence(t,rows,visits):
             if len(visits)>1:
                 v['context']='Pendiente principal. '+v['context']
         elif (t.get('visit_order_verified') is True and first[1]==end and j==start
-              and i>first[0] and not any(clocked(x) for row in rows[first[0]+1:i+1]
-                                         for x in row[start:])):
+              and i>first[0] and not any(
+                  clocked(x) for row in rows[first[0]+1:i+1]
+                  for pos,x in enumerate(row) if pos>=start and pos!=end-2)
+              and all(vv.get('quantity')==0 for vv in visits[first[0]+1:i+1])):
             v['context']='Paso posterior a la salida de '+visits[first[0]]['farm']+'. '+v['context']
             messages.append(phase+' depende de la salida anterior y aún no es exigible por secuencia')
         else:

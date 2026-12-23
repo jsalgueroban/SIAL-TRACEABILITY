@@ -10,10 +10,15 @@ class Sequence(unittest.TestCase):
         rows=[['08:00','08:10','08:15','08:30','!','—','—','—'],
               ['08:00','!','·','·','·','·','·','·']]
         t['visit_order_verified']=True
-        visits=[dict(farm=f,context='Sin registro.') for f in ['Uno','Dos']]
+        visits=[dict(farm=f,quantity=0,context='Sin registro.') for f in ['Uno','Dos']]
         msg=sequence(t,rows,visits)
         self.assertEqual(msg.count('Pendiente principal'),1)
         self.assertIn('depende',msg)
+        rows[1][2]='08:15'  # Máximo de toda la OP, no un movimiento de la segunda visita.
+        self.assertIn('depende de',sequence(t,rows,visits))
+        visits[1]['quantity']=1
+        self.assertNotIn('depende de',sequence(t,rows,visits))
+        visits[1]['quantity']=0
         t['visit_order_verified']=False
         self.assertNotIn('depende de',sequence(t,rows,visits))
         t['interrupted']=True

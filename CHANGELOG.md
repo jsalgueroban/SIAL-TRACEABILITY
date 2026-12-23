@@ -1,3 +1,7 @@
+## 1.5.1
+
+Excluir el máximo de armado de la OP al comprobar si hubo avance físico en visitas posteriores.
+
 ## 1.5.0
 
 Pendiente principal y dependencias verificadas, prioridad del fin de cargue, totales de puerto y descarga, cierres independientes. Sin cambios de plantilla.
