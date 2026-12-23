@@ -1,3 +1,7 @@
+## 1.4.0
+
+Interpretación por viaje y visita, disponibilidad con evidencia propia, conciliación de cantidades y equipos anteriores. Se conservan plantilla, orden y denominadores.
+
 ## 1.3.1
 
 Armado por visita separado del máximo de la OP. Matrices compactas y tabla única de equipos sin vehículo con observaciones en HTML.

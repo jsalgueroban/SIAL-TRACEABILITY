@@ -1,0 +1,198 @@
+"""Interpretación de evidencias. No altera el corte, indicadores ni plantillas."""
+from copy import deepcopy
+from datetime import date, datetime
+from operations import time
+
+
+def clocked(value):
+    return isinstance(value, str) and ':' in value
+
+
+def equipment_status(unit, cut):
+    states=[]
+    for key in ('internal','external'):
+        value=unit.get(key)
+        status=unit.get(key+'_status','unknown')
+        if status not in ('approved','rejected','pending','unknown'):
+            raise ValueError('Estado de inspección inválido')
+        if status in ('approved','rejected') and not clocked(value):
+            raise ValueError('Falta evidencia horaria de inspección')
+        states.append(dict(approved='aprobada',rejected='rechazada',
+                           pending='pendiente',unknown='sin verificar')[status])
+    ready=unit.get('dispatch_ready')
+    if ready is not None:
+        if type(ready)!=bool or not unit.get('dispatch_basis','').strip():
+            raise ValueError('Disponibilidad sin evidencia')
+        at=time(unit['dispatch_at'])
+        if at>cut or (ready and (states!=['aprobada']*2 or
+                               at<max(time(unit[k]) for k in ('internal','external')))):
+            raise ValueError('Disponibilidad incompatible con las inspecciones')
+    result={None:'sin confirmar',True:'confirmada',False:'bloqueada'}[ready]
+    return f'Interna {states[0]}, externa {states[1]}. Disponibilidad para despacho {result}.'
+
+
+def state(t, rows):
+    cells=t['cells']
+    if t.get('interrupted'):
+        return 'Interrupción definitiva'
+    if t.get('contingency') or any('C' in c for c in rows):
+        return 'En contingencia'
+    if t['closed']:
+        return 'Recorrido completado'
+    if any(k in c for c in rows for k in ('ST','SO','E','s/v','?')):
+        return 'Continuidad sin verificar'
+    truck=t['kind']=='Camión'
+    start,end,port=(1,4,5) if truck else (7,12,13)
+    if clocked(cells[port+1]):
+        return 'Descarga registrada sin salida física acreditada' if truck else 'Recibo registrado sin salida física acreditada'
+    if clocked(cells[port]):
+        return 'En puerto sin descarga registrada' if truck else 'En puerto sin recibo registrado'
+    if clocked(cells[end]):
+        return 'En tránsito hacia puerto según la última salida'
+    if clocked(cells[end-1]):
+        return 'Cargue registrado sin salida de finca'
+    if clocked(cells[start]):
+        return 'En finca sin fin de cargue registrado'
+    if any(clocked(c[start]) for c in rows[:-1]):
+        return 'Ruta iniciada con otra visita pendiente'
+    if truck and not clocked(cells[0]):
+        return 'Inicio pendiente de verificar'
+    if not truck and clocked(cells[6]):
+        return 'Salida de origen sin ingreso a finca'
+    if not truck and clocked(cells[2]):
+        return 'En puerto de origen sin salida registrada'
+    return 'Programado sin inicio registrado'
+
+
+def trip_info(t, visit_rows, day):
+    tractor=t['kind']=='Tractomula'
+    start,end,port=(7,12,13) if tractor else (1,4,5)
+    visits=t.get('visits')
+    rows=[row['cells'] for row,*_ in visit_rows(t)]
+    status=state(t,rows)
+    arrived=sum(clocked(c[start]) for c in rows)
+    loaded=sum(clocked(c[end-1]) for c in rows)
+    pending=[]
+    if visits:
+        for i,(v,c) in enumerate(zip(visits,rows)):
+            if not clocked(c[start]):
+                pending.append(v['farm'])
+            # Solo ampliar el texto de las fases ya marcadas por la fuente.
+            if '!' not in c and not v.get('quantity_pending'):
+                continue
+            if t.get('interrupted') or t.get('contingency'):
+                continue
+            evidence=t['vehicle_events'] if i==len(rows)-1 and 'vehicle_events' in t else v.get('vehicle_events',{})
+            phases={start:'Ingreso a finca',end:'Salida de finca',port:'Ingreso a puerto'}
+            facts=[]
+            for j,label in phases.items():
+                if clocked(c[j]) and str(j) in evidence:
+                    at=time(evidence[str(j)]['at'])
+                    facts.append((at,f'{label} el {at:%d/%m a las %H:%M}'))
+            for key in ('load_end_at','discharge_at','inspection_at'):
+                if key not in v:
+                    continue
+                at=time(v[key])
+                label={'load_end_at':'Fin de cargue','discharge_at':'Descarga','inspection_at':'Inspección aprobada'}[key]
+                facts.append((at,f'{label} el {at:%d/%m a las %H:%M}'))
+            if not facts and i:
+                before=visits[i-1]
+                event=before.get('vehicle_events',{}).get(str(end))
+                if event:
+                    at=time(event['at'])
+                    facts.append((at,f"Salida de {before['farm']} el {at:%d/%m a las %H:%M}"))
+            if not facts and not i and clocked(c[0]):
+                facts.append((datetime.fromisoformat(day+'T'+c[0]+'-05:00'),
+                              f"Programación del {date.fromisoformat(day):%d/%m} a las {c[0]}"))
+            context=v.get('context') or t['detail']
+            if v.get('cause') or v.get('impact'):
+                if not all(v.get(key,'').strip() for key in ('cause','impact','basis')):
+                    raise ValueError('Causa e impacto requieren evidencia')
+                context+=' '+v['cause']+' '+v['impact']
+            if facts:
+                label=max(facts)[1]
+                if label[-5:] not in context:
+                    context=label+'. '+context
+            v['context']=context
+        status+=f'. Visitas con ingreso {arrived} de {len(rows)}. Cargues finalizados {loaded} de {len(rows)}'
+        if pending:
+            status+='. Sin ingreso registrado en '+', '.join(pending)
+        if tractor:
+            status+='. Exportación '+('registrada a las '+t['cells'][16] if clocked(t['cells'][16]) else 'sin registro en la matriz')
+        amounts=[v.get('quantity') for v in visits]
+        if all(type(x)==int for x in amounts):
+            status+=f'. Pallets vinculados al viaje {sum(amounts)}'
+    for key,label in [('port_load','Cargue en puerto'),('operational_close','Cierre operativo')]:
+        if clocked(t.get(key)):
+            at=time(t[key])
+            status+=f'. {label} el {at:%d/%m a las %H:%M}'
+    t['detail']=status+'. '+t['detail']
+    return arrived,loaded,len(rows),clocked(t['cells'][port])
+
+
+def analyze(raw,visit_rows):
+    r=deepcopy(raw)
+    trips=r['trips']
+    units=r['units']
+    cut=time(r['cut'])
+    counts=[]
+    manifest=r.get('audit',{}).get('manifests',{})
+    for t in trips:
+        for visit,(row,*_) in zip(t.get('visits',[]),visit_rows(t)):
+            c=row['cells']
+            tractor=t['kind']=='Tractomula'
+            for key,indices in [('load_end_at',[11] if tractor else [3]),
+                                ('discharge_at',[] if tractor else [6]),
+                                ('inspection_at',[8,9] if tractor else [])]:
+                if key in visit:
+                    at=time(visit[key])
+                    if (at>cut or at.date()<date.fromisoformat(r['day']) or
+                            at.strftime('%H:%M') not in [c[j] for j in indices]):
+                        raise ValueError('Hora de contexto incompatible con la matriz')
+        counts.append(trip_info(t,visit_rows,r['day']))
+        quantities=[v.get('quantity') for v in t.get('visits',[])]
+        if quantities and all(type(q)==int for q in quantities) and t['id'] in manifest:
+            if sum(quantities)!=manifest[t['id']]['count']:
+                raise ValueError('Cantidad por visita distinta del manifiesto de la OP '+str(t['id']))
+    if trips and r.get('trips_verified') and all(t.get('visits') for t in trips):
+        arrivals,loads,total,returns=map(sum,zip(*counts))
+        missing=sum(a==0 for a,_,_,_ in counts)
+        partial=sum(0<a<n for a,_,n,_ in counts)
+        r['lead']=r.get('lead','')+f' Ingresos a finca registrados en {arrivals} de {total} visitas. {missing} viajes sin ingreso y {partial} con visitas parciales.'
+        r['notes'].append(f'Fin de cargue registrado en {loads} de {total} visitas. Retorno a puerto o zona externa en {returns} de {len(trips)} viajes.')
+    for u in units:
+        if not u.get('trip') and any(k in u for k in ('internal_status','external_status','dispatch_ready')):
+            u['detail']=u['detail']+' '+equipment_status(u,cut)
+    prior=r.get('audit',{}).get('prior_units',[])
+    seen={u['id'] for u in units}
+    ids={t['id'] for t in trips}
+    for u in prior:
+        if (u['id'] in seen or not u['id'] or u['trip'] not in ids or date.fromisoformat(u['day'])>=date.fromisoformat(r['day'])
+            or not u.get('basis','').strip() or type(u['cross'])!=bool
+            or (u['cross'] and type(u.get('cross_closed'))!=bool)
+            or (not u['cross'] and u.get('cross_closed'))):
+            raise ValueError('Equipo anterior sin trazabilidad o duplicado')
+        trip=next(t for t in trips if t['id']==u['trip'])
+        if trip['kind']!='Tractomula' or u['id'] not in trip['label'].splitlines()[0].split(' · ')[2:]:
+            raise ValueError('Equipo anterior no corresponde al viaje')
+        seen.add(u['id'])
+        r['notes'].append(f"OP {u['trip']} · {u['id']} programado el {date.fromisoformat(u['day']):%d/%m}. {u['basis']}")
+    if r.get('equipment_verified') and r.get('trips_verified') and r.get('audit',{}).get('prior_units_verified') is True:
+        for t in trips:
+            if t['kind']=='Tractomula' and not any(x.get('trip')==t['id'] for x in units+prior):
+                raise ValueError('Falta conciliar un equipo de la jornada')
+        active=[u for u in units+prior if u.get('trip') in ids and u.get('cross')]
+        if active and all(type(u.get('cross_closed'))==bool for u in active):
+            closed=sum(u['cross_closed'] for u in active)
+            r.setdefault('cross_notes',[]).append(f'En los viajes del día, {closed} de {len(active)} equipos en crossdocking registran cierre operativo. El indicador superior solo considera equipos programados ese día.')
+    if r.get('pallets_verified') and all('linked' in f for f in r['farms']):
+        linked=0
+        for f in r['farms']:
+            linked+=f['linked']
+            boxes=f.get('incomplete_boxes',[])
+            if len(boxes)>sum(f['counts']) or any(type(q)!=int or q<0 for q in boxes):
+                raise ValueError('Contenido incompleto incompatible con los pallets de la finca')
+            if boxes:
+                r['notes'].append(f"{f['id']} · Pallets incompletos con "+' y '.join(map(str,boxes))+' cajas.')
+        r['notes'].append(f"De {r['unique']} códigos únicos, {linked} tienen vínculo de origen y {r['unique']-linked} no lo tienen. Las recargas no suman otro pallet.")
+    return r

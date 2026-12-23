@@ -266,6 +266,8 @@ def table(head,rows,wide=False,total=False):
 
 def document(r,previous=None):
     validate(r)
+    from insights import analyze
+    r=analyze(r,visit_rows)
     day=date.fromisoformat(r["day"])
     cut=time(r["cut"])
     trips,units=r["trips"],r["units"]
