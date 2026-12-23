@@ -1,3 +1,7 @@
+## 1.6.0
+
+Actualización automática previa a cada reporte desde etiquetas estables de main. Conserva respaldo, pruebas y protección de cambios locales.
+
 ## 1.5.2
 
 Inspecciones de equipos sin vehículo diferenciadas por estado, evidencia individual y cobertura de la consulta.

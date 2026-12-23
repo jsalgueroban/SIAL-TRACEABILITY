@@ -2,7 +2,7 @@
 
 ## Instalación y actualización
 
-Aplicar únicamente cuando el usuario pida instalar o actualizar. No abrir SIAL, leer otros chats ni solicitar contraseñas. Usar Git con el acceso del usuario.
+Aplicar este procedimiento manual cuando el usuario pida instalar o actualizar. Desde v1.6.0, la comprobación automática previa al reporte se rige por SKILL.md y scripts/auto_update.py. No abrir SIAL, leer otros chats ni solicitar contraseñas. Usar Git con el acceso del usuario.
 
 1. Verificar Git y Python 3.11+. En una carpeta temporal nueva clonar el origen oficial con historial y etiquetas. Sustituir CARPETA por una ruta libre. No cambiar el checkout de trabajo del usuario.
 

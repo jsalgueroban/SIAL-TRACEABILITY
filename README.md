@@ -12,7 +12,7 @@ Copia este mensaje en un chat con acceso a Git y al repositorio.
 
 > Actualiza SIAL Traceability desde https://github.com/jsalgueroban/SIAL-TRACEABILITY.git siguiendo AGENTS.md. Conserva mis cambios locales, verifica la instalación e indica la versión anterior, la nueva y el respaldo.
 
-El mismo instalador sirve para ambos casos. Si ya tienes la versión vigente, ejecuta las pruebas sin sustituirla. Si detecta cambios locales desconocidos, se detiene. La actualización se realiza a petición del usuario.
+El mismo instalador sirve para ambos casos. Si ya tienes la versión vigente, ejecuta las pruebas sin sustituirla. Si detecta cambios locales desconocidos, se detiene. Desde la versión 1.6.0, Codex comprueba la última etiqueta estable al comenzar cada reporte y aplica automáticamente las nuevas versiones compatibles desde el repositorio oficial. Se necesita acceso de lectura a GitHub, Git y Python. Las instalaciones anteriores deben actualizarse una vez con la instrucción anterior para recibir el mecanismo. No se instala un servicio en segundo plano. Si no hay conexión o hay cambios locales se conserva la copia instalada. La ejecución directa de operations.py no comprueba actualizaciones.
 
 ## Generar un reporte
 
