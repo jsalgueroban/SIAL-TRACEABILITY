@@ -67,7 +67,7 @@ def verify_vehicle_events(t, cut, day):
         event=evidence.get(str(index)) if isinstance(evidence,dict) else None
         if (not isinstance(event,dict) or event.get("source")!="vehicle_trace"
             or event.get("op")!=t["id"] or event.get("event")!=phase
-            or len(parts)<2 or not parts[1].strip() or event.get("plate")!=parts[1].strip()
+            or len(parts)<2 or not parts[1].splitlines()[0].strip() or event.get("plate")!=parts[1].splitlines()[0].strip()
             or not str(event.get("location") or "").strip()):
             raise ValueError(error)
         try:
@@ -103,57 +103,136 @@ def validate(r):
         if r.get("equipment_verified") and any(type(u.get(k))!=bool for k in ("cross","exported")):
             raise ValueError("Estado de equipo sin verificar")
     for t in r["trips"]:
-        if type(t["closed"])!=bool or type(t.get("contingency",False))!=bool:
-            raise ValueError("Estado inválido")
-        labels={"Camión":TRUCK,"Tractomula":TRACTOR}[t["kind"]]
-        h=t["cells"]
-        if len(h)!=len(labels) or h.count("!")>1:
-            raise ValueError("Matriz inválida")
-        if type(t.get("interrupted",False))!=bool:
-            raise ValueError("Interrupción inválida")
-        stops=[j for j,v in enumerate(h) if v in ("SO","ST")]
-        if stops:
-            j=stops[0]
-            if (t["closed"] or t.get("contingency") or t.get("interrupted") or
-                any(v in ("!","C","X") for v in h) or any(v!="—" for v in h[j+1:])):
-                raise ValueError("Estado sin continuidad incompatible con pendiente o cierre")
-        if t.get("interrupted"):
-            if t["closed"] or t.get("contingency") or h.count("X")!=1 or "!" in h or "C" in h:
-                raise ValueError("Interrupción definitiva incompatible con cierre o pendiente")
-            if any(v!="—" for v in h[h.index("X")+1:]):
-                raise ValueError("Fases posteriores a la interrupción")
-        elif "X" in h:
-            raise ValueError("Falta clasificar la interrupción")
-        verify_vehicle_events(t,time(r["cut"]),date.fromisoformat(r["day"]))
-        for v in h:
-            if v not in SYMBOLS:
-                from datetime import datetime
-                datetime.strptime(v,"%H:%M")
-        if (t.get("contingency") or "C" in h) and t.get("closed"):
-            raise ValueError("Separar contingencia y cierre digital")
-        if t.get("closed") and h[labels.index("Salida puerto") if labels==TRUCK else 15] in SYMBOLS:
-            raise ValueError("Falta salida final")
+        for row,_,_,last,_ in visit_rows(t):
+            validate_row(row,r)
+            if "visits" in t and t["closed"] and any(x in row["cells"] for x in ("!","C","SO","ST")):
+                raise ValueError("Visita pendiente incompatible con cierre")
+        for key in ("port_load","operational_close"):
+            stamp(t.get(key),time(r["cut"]))
+    for u in r["units"]:
+        for key in ("scheduled","internal","external"):
+            stamp(u.get(key),time(r["cut"]))
     for f in r["farms"]:
         if len(f["counts"])!=6 or any(type(x)!=int or x<0 for x in f["counts"]):
             raise ValueError("Conteos inválidos")
     if sum(sum(f["counts"]) for f in r["farms"])!=r["unique"]:
         raise ValueError("Conciliar SSCC únicos")
 
+def validate_row(t,r):
+    if type(t["closed"])!=bool or type(t.get("contingency",False))!=bool:
+        raise ValueError("Estado inválido")
+    labels={"Camión":TRUCK,"Tractomula":TRACTOR}[t["kind"]]
+    h=t["cells"]
+    if len(h)!=len(labels) or h.count("!")>1:
+        raise ValueError("Matriz inválida")
+    if type(t.get("interrupted",False))!=bool:
+        raise ValueError("Interrupción inválida")
+    stops=[j for j,v in enumerate(h) if v in ("SO","ST")]
+    if stops:
+        j=stops[0]
+        if (t["closed"] or t.get("contingency") or t.get("interrupted") or
+            any(v in ("!","C","X") for v in h) or any(v!="—" for v in h[j+1:])):
+            raise ValueError("Estado sin continuidad incompatible con pendiente o cierre")
+    if t.get("interrupted"):
+        if t["closed"] or t.get("contingency") or h.count("X")!=1 or "!" in h or "C" in h:
+            raise ValueError("Interrupción definitiva incompatible con cierre o pendiente")
+        if any(v!="—" for v in h[h.index("X")+1:]):
+            raise ValueError("Fases posteriores a la interrupción")
+    elif "X" in h:
+        raise ValueError("Falta clasificar la interrupción")
+    verify_vehicle_events(t,time(r["cut"]),date.fromisoformat(r["day"]))
+    for v in h:
+        if v not in SYMBOLS:
+            from datetime import datetime
+            datetime.strptime(v,"%H:%M")
+    if (t.get("contingency") or "C" in h) and t.get("closed"):
+        raise ValueError("Separar contingencia y cierre digital")
+    if t.get("closed") and h[labels.index("Salida puerto") if labels==TRUCK else 15] in SYMBOLS:
+        raise ValueError("Falta salida final")
+
+def visit_rows(t):
+    truck=t["kind"]=="Camión"
+    start,end=(1,5) if truck else (7,13)
+    visits=t.get("visits",[{}])
+    if not isinstance(visits,list) or not visits:
+        raise ValueError("Visitas inválidas")
+    previous=None
+    for pos,v in enumerate(visits):
+        last=pos==len(visits)-1
+        farm=v.get("farm","").strip()
+        if "visits" in t and not farm:
+            raise ValueError("Falta finca")
+        qty=v.get("quantity")
+        if qty is not None and (type(qty)!=int or qty<0):
+            raise ValueError("Cantidad de visita inválida")
+        if v.get("quantity_pending") and (qty!=0 or t["closed"] or t.get("interrupted")):
+            raise ValueError("Pendiente de cantidad incompatible con el viaje")
+        cells=t["cells"][:]
+        events=t.get("vehicle_events",{})
+        if not last:
+            local=v["phases"]
+            if len(local)!=end-start:
+                raise ValueError("Fases de visita incompletas")
+            cells[start:end]=local
+            cells[end:]=["—"]*(len(cells)-end)
+            events={k:e for k,e in events.items() if int(k)<start}
+            events.update({k:e for k,e in v["vehicle_events"].items() if start<=int(k)<end})
+            check=dict(t,cells=cells,vehicle_events=events,closed=False,interrupted=False)
+            check.pop("visits")
+            yield check,farm,qty,False,v.get("context","")
+        else:
+            if "phases" in v or "vehicle_events" in v:
+                raise ValueError("Usar la matriz de la OP para la última visita")
+            yield t,farm,qty,True,v.get("context","")
+        if v.get("quantity_pending") and ("!" in cells or any(k in cells for k in ["SO","ST","C","X"])):
+            raise ValueError("Revisar primer pendiente de la visita")
+        for j in (start,end-1):
+            if cells[j] not in SYMBOLS:
+                from datetime import datetime
+                at=datetime.fromisoformat(events[str(j)]["at"])
+                if farm and events[str(j)]["location"].strip().casefold()!=v.get("location",farm).strip().casefold():
+                    raise ValueError("La traza no corresponde a la finca de la visita")
+                if previous and at<previous:
+                    raise ValueError("Visitas fuera de orden")
+                previous=at
+
+
+def stamp(value,cut):
+    from datetime import datetime,timedelta
+    if value is None:
+        return "s/v"
+    if value in SYMBOLS:
+        return value
+    at=datetime.fromisoformat(value)
+    if at.utcoffset()!=timedelta(hours=-5) or at>cut:
+        raise ValueError("Hito fuera del corte")
+    return at.strftime("%d/%m %H:%M")
+
+
 def table(head,rows,wide=False,total=False):
     cls="route" if wide else "pallet"
     html=f'<div class="scroll"><table class="{cls}"><tr>'
     if wide:
         html+='<th rowspan="2" style="width:310px">Viaje · Placa · Contenedor<br>Finca o destino</th>'
-        for title,n,color,bg in [("Programación",2,"005caa","edf5fd"),("Puerto de origen",5,"005caa","edf5fd"),("Finca",3,"396c42","f0f6ed"),("Cargue y salida",3,"855b04","fbf6e9"),("Retorno a puerto",4,"21677b","edf6f7")]:
+        for title,n,color,bg in [("Programación",2,"005caa","edf5fd"),("Puerto de origen",5,"005caa","edf5fd"),("Finca",3,"396c42","f0f6ed"),("Cargue y salida",4,"855b04","fbf6e9"),("Retorno a puerto",4,"21677b","edf6f7")]:
             html+=f'<th class="g" style="--c:#{color};--b:#{bg}" colspan="{n}">{title}</th>'
         html+='</tr><tr>'
-        head="Vehíc. Equipo Ingreso Ext. Int. Asign. Salida Ingreso Ext. Int. Pallets Cargue Salida Ingreso Recibo Salida Export.".split()
+        head="Vehíc. Equipo Ingreso Ext. Int. Asign. Salida Ingreso Ext. Int. Armado Cant. Cargue Salida Ingreso Recibo Salida Export.".split()
     html+="".join("<th>"+escape(x)+"</th>" for x in head)+"</tr>"
     for i,row in enumerate(rows):
         html+='<tr class="'+('total' if total and i==len(rows)-1 else '')+'">'
         for j,item in enumerate(row):
+            if item is None:
+                continue
+            if isinstance(item,tuple):
+                html+=f'<td class="off" colspan="{item[0]}">Puerto al terminar la ruta</td>'
+                continue
             v=str(item)
             style=SYMBOLS.get(v,"ok" if j and ":" in v else "") if j else ""
+            if item=="0 !":
+                style="bad"
+            if j and not total and type(item)==int:
+                style="ok"
             html+=f'<td class="{style}">'+escape(v).replace(chr(10),"<small>",1)+("</small>" if chr(10) in v else "")+"</td>"
         html+="</tr>"
     return html+"</table></div>"
@@ -168,9 +247,9 @@ def document(r,previous=None):
     cross=[x for x in units if x.get("cross")]
     done=sum(t["closed"] for t in trips)
     title=ratio(done,len(trips)).replace(" · "," viajes completaron el recorrido vehicular　/　") if trips else "Sin viajes programados"
-    metrics=[("Camiones",trucks,"closed"),("Tractomulas",tractors,"closed"),("Contenedores de origen",units,"origin_closed"),("Crossdocking",cross,"cross_closed")]
+    metrics=[("Viajes",trips,"closed"),("Camiones",trucks,"closed"),("Tractomulas",tractors,"closed"),("Contenedores de origen",units,"origin_closed"),("Crossdocking",cross,"cross_closed")]
     css,logos=identity()
-    css+="@page{size:1600px "+str(3000+110*len(trips)+80*len(r["farms"]))+"px;margin:0}"
+    css+="@page{size:1600px "+str(3000+180*sum(len(t.get("visits",[{}])) for t in trips)+120*len(units)+80*len(r["farms"]))+"px;margin:0}"
     if len(trips)==1:
         title=("1 de 1 viaje completado　/　100 %" if done else "0 de 1 viaje completado　/　0 %")
     elif done==1:
@@ -179,7 +258,7 @@ def document(r,previous=None):
         title="Cobertura vehicular sin verificar"
     title,_,percent=title.partition("　/　")
     page=f'<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SIAL · {day}</title><style>{css}</style><main>{logos}<h1><span>{percent}</span>{escape(title)}</h1><p>Programaciones del <b>{longdate(day)}</b>　 /　 Semana {escape(str(r["week"]))}　 /　 Consulta del {longdate(cut)} a las {cut:%H:%M}, hora de Colombia</p><section>'
-    for (name,items,field),color in zip(metrics,["#005caa","#316d40","#895c06","#106879"]):
+    for (name,items,field),color in zip(metrics,["#19486b","#005caa","#316d40","#895c06","#106879"]):
         page+=indicator(name,items,field,(r.get("trips_verified") is True if field=="closed" else r.get("equipment_verified") is True),color)
     page+='</section><div class="note"><b>'+escape(r["title"])+'</b><br>'+escape(r.get("lead",""))+'</div>'
     audit=r.get("audit",{})
@@ -196,13 +275,53 @@ def document(r,previous=None):
             page+=f'<p>{r["unique"]-previous["unique"]:+d} pallets desde {time(previous["cut"]):%H:%M}</p>'
     codes={"!":"Primer pendiente","·":"Sin registro","—":"No aplica","?":"Según ruta","X":"Interrupción definitiva","SO":"Sin operación efectiva","ST":"Sin traza posterior","E":"Error","C":"Contingencia","s/v":"Sin verificar"}
     def legend_for(items): return "　　".join(f"<b>{k}</b> {v}" for k,v in codes.items() if any(k in x["cells"] for x in items))
-    detail='' 
+    completed=[str(t["id"]) for t in trips if t["closed"]]
+    if completed:
+        page+='<p><b>Recorrido completado</b> · '+escape(", ".join(completed))+'</p>'
+    milestones=[]
+    for t in trips:
+        for key,name in [("port_load","Cargue en puerto"),("operational_close","Cierre operativo")]:
+            if t.get(key) and t[key] not in SYMBOLS:
+                milestones.append(f'{name} · OP {t["id"]} · {stamp(t[key],cut)}')
+    if milestones:
+        page+='<p class="milestones">'+escape("　 /　 ".join(milestones))+'</p>'
+    detail=''
+    pending={}
     for label,items,cols in [('Camiones',trucks,TRUCK),('Tractomulas',tractors,TRACTOR)]:
         if not items:
             continue
-        page+='<h2>'+label+'<span>'+escape(r.get(label,""))+'</span></h2>'
-        page+=table(['Radicado · placa · finca' if cols==TRUCK else 'Viaje · placa · contenedor']+cols,[[x["label"]]+x["cells"] for x in items],cols==TRACTOR)
-        page+='<div class="legend">'+legend_for(items)+("　　Ext. / Int.　Inspección externa / interna" if cols==TRACTOR else "")+"</div>"
+        rows=[]
+        symbols=[]
+        truck=cols==TRUCK
+        idx=2 if truck else 10
+        phases=(["Programación vehicular","Ingreso a finca","Armado","Cargue","Salida de finca","Ingreso a puerto","Descarga","Salida de puerto"] if truck else
+                ["Programación vehicular","Programación de equipo","Ingreso a puerto de origen","Inspección externa del vacío","Inspección interna del vacío","Despacho vacío","Salida de origen","Ingreso a finca","Inspección externa en finca","Inspección interna en finca","Armado","Cargue","Salida de finca","Retorno a puerto","Recibo","Salida final","Exportación"])
+        for t in items:
+            for index,(row,farm,qty,last,context) in enumerate(visit_rows(t)):
+                symbols.append(row)
+                name=t["label"]
+                if farm:
+                    identity_line=" · ".join(name.split(chr(10))[0].split("·")[:2 if truck else 3])
+                    name=identity_line+chr(10)+farm
+                cells=row["cells"][:]
+                if t.get("visits",[{}])[index].get("quantity_pending"):
+                    pending.setdefault("Pallets del viaje",[]).append((str(t["id"]),farm+" · "+(context or t["detail"])))
+                    qty="0 !"
+                if "!" in cells and (last or cells.index("!")>=(1 if truck else 7)):
+                    phase=phases[cells.index("!")]
+                    info=" · ".join(filter(None,[farm,context or t.get("detail","")]))
+                    pending.setdefault(phase,[]).append((str(t["id"]),info))
+                if not last:
+                    n=3 if truck else 4
+                    cells[-n:]=[(n,)]+[None]*(n-1)
+                cells.insert(idx+1,qty if qty is not None else "s/v")
+                rows.append([name]+cells)
+        count=str(len(rows)) if all("visits" in t for t in items) else "Sin verificar"
+        page+=f'<h2>{label}<span>Viajes · {len(items)}　 /　 Visitas previstas · {count}</span></h2>'
+        if r.get(label):
+            page+='<p>'+escape(r[label])+'</p>'
+        page+=table(["Viaje · placa · finca",*cols[:idx],"Armado","Cant. pallets",*cols[idx+1:]],rows,not truck)
+        page+='<div class="legend">Verde · Registro confirmado　 Rojo ! · Primer pendiente por visita　 Gris · Sin registro o no aplica<br>'+legend_for(symbols)+("　 Ext. / Int. · Inspección externa / interna　 Asign. · Despacho vacío" if not truck else "")+'</div>'
         for note in r.get(label+"_notes",[]):
             page+='<p>'+escape(note)+'</p>'
         for t in items:
@@ -217,10 +336,23 @@ def document(r,previous=None):
         ref=", ".join("OP-"+str(n) for n in case.get("trips",[]))
         page+='<aside><b>'+escape(case["farm"])+'<em>'+escape(ref)+'</em></b><div>'+escape(case["cause"]+" "+case["impact"])+'</div></aside>'
     orphan=[u for u in units if not u.get("trip")]
+    split=bool(pending or orphan)
+    if split:
+        page+='<div class="summary"><div>'
+    if pending:
+        page+='<h2>Primera fase pendiente</h2>'
+        for phase,group in pending.items():
+            page+='<p><b>'+escape(phase+" · "+", ".join(dict.fromkeys(op for op,_ in group)))+'</b></p>'
+            for op,info in group:
+                page+='<p>'+escape("OP "+op+" · "+info)+'</p>'
     if orphan:
-        page+='<h2>Contenedores sin vehículo</h2>'
+        page+=f'<h2>Contenedores sin vehículo<span>{len(orphan)} equipo{"s" if len(orphan)!=1 else ""}</span></h2>'
+        page+=table(["Contenedor","Programación","Interna","Externa"],
+                    [[u["id"]]+[stamp(u.get(k),cut) for k in ("scheduled","internal","external")] for u in orphan])
     for item in orphan:
         page+='<aside><b>'+escape(item["id"])+'</b><div>'+escape(item["detail"])+'</div></aside>'
+    if split:
+        page+='</div><div>'
     farms=r["farms"]
     rows=[]
     linked=0
@@ -239,8 +371,8 @@ def document(r,previous=None):
             exceptions.append(f"{name} · {loaded} con cargue sin salida registrada")
         if extra_count>loaded:
             exceptions.append(f"{name} · {extra_count-loaded} en otros estados sin desglose")
-        rows.append([name,built,transit,received,truck,unit,reload,exported,str(sum(f["counts"]))+(" *" if extra_count else "")])
-    sums=[sum(x[i] for x in rows) for i in range(1,8)]
+        rows.append([name,built,loaded,transit,received,truck,unit,reload,exported,str(sum(f["counts"]))+(" *" if extra_count else "")])
+    sums=[sum(x[i] for x in rows) for i in range(1,9)]
     info=f"{sums[0]} solo " + ("armado" if sums[0]==1 else "armados")
     if farms and all("linked" in x for x in farms):
         link_text="vinculado" if linked==1 else "vinculados"
@@ -251,10 +383,12 @@ def document(r,previous=None):
         page=page.rsplit("<h2>",1)[0]+"<h2>Pallets por finca<span>Cobertura parcial · Total sin verificar</span></h2>"
     if farms:
         diff=r["unique"]-sum(sums)
-        rows.append(["Subtotal visible" if r.get("pallets_verified") is False else "Total",*sums,str(r["unique"])+(" *" if diff else "")])
-        page+=table("Finca|Solo armados|En tránsito|Recibidos|Desc. camión|Desc. contenedor|Recargados|Exportados|Total".split("|"),rows,total=True)
-        if diff:
-            page+='<small>* Incluidos en el total　'+escape(" / ".join(exceptions))+'</small>'
+        rows.append(["Subtotal visible" if r.get("pallets_verified") is False else "Total",*sums,str(r["unique"])+(" *" if exceptions else "")])
+        page+=table("Finca|Solo armados|En camión|En tránsito|Recibidos|Desc. camión|Desc. contenedor|Recargados|Exportados|Total".split("|"),rows,total=True)
+        if exceptions:
+            page+='<small>'+"* "+"Incluidos en el total　"+escape(" / ".join(exceptions))+'</small>'
+    if split:
+        page+="</div></div>"
     cross_text="Sin casos registrados" if not cross else f'{sum(x.get("exported") is True for x in cross)} de {len(cross)} equipos con exportación registrada'
     if not r.get("equipment_verified") or any(type(u.get("exported"))!=bool for u in cross): cross_text="Cobertura sin verificar"
     if len(cross)==1 and r.get("equipment_verified"):
@@ -265,7 +399,7 @@ def document(r,previous=None):
     page+='<h2>Crossdocking<span>'+cross_text+'</span></h2>'
     for note in r.get("cross_notes",[]):
         page+='<p>'+escape(note)+'</p>'
-    footer='<footer>Pallets = hora del último armado vinculado. Cargue = último pallet en camión o cierre del cargue del contenedor.<br>El HTML detalla las fases y las incidencias. El retorno de origen y el crossdocking se evalúan por separado.</footer>'
+    footer='<footer>Cant. = pallets por visita. Armado / Pallets = hora del último armado vinculado. Cargue = último pallet en camión o cierre del cargue del contenedor.<br>Pendiente indica ausencia de evidencia al corte. La salida intermedia no acredita retorno. El HTML detalla las fases y las incidencias. El retorno de origen y el crossdocking se evalúan por separado.</footer>'
     extra='<h2>Detalle de armado y carga</h2>'
     if farms:
         extra+=table(["Finca","Primer armado","Último armado","Cargados sin salida"],[[x["id"],x["first"],x["last"],x["counts"][1]] for x in farms])

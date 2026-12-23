@@ -52,11 +52,11 @@ def layout(report, page, detail):
         if file.endswith((".css",".svg")):
             raw=raw.replace(b"\r\n",b"\n")
         require(sha256(raw).hexdigest()==digest, "Recurso distinto de la referencia aprobada: "+file)
-    require(page.count("<img ")==2 and page.count('class="bar')==4, "Faltan marcas o barras")
+    require(page.count("<img ")==2 and page.count('class="bar')==5, "Faltan marcas o barras")
     require("<strong>SIAL</strong>" in page and 'alt="Banasan"' in page, "Marcas incompletas")
     strip=page.split("<section>")[1].split("</section>")[0]
     require(re.findall(r'<article[^>]*>([^<]+)<strong>',strip)==
-            ["Camiones","Tractomulas","Contenedores de origen","Crossdocking"], "Orden de indicadores incorrecto")
+            ["Viajes","Camiones","Tractomulas","Contenedores de origen","Crossdocking"], "Orden de indicadores incorrecto")
     require(detail.count("<details>")==len(report["trips"]), "Faltan detalles de viaje")
     for case in report.get("interruptions",[]):
         require(escape(case["cause"]+" "+case["impact"]) in page,"Explicación incompleta")
@@ -69,19 +69,22 @@ def layout(report, page, detail):
             if item["decision"]=="corrected" and item["proposed"]!=item["final"] and item["proposed"] not in item["final"]:
                 require(escape(item["proposed"]) not in detail+page,"Se publicó la versión anterior")
     sizes=[]
-    for kind,width in [("Camión",9),("Tractomula",18)]:
-        n=sum(t["kind"]==kind for t in report["trips"])
+    for kind,width in [("Camión",10),("Tractomula",19)]:
+        n=sum(len(t.get("visits",[{}])) for t in report["trips"] if t["kind"]==kind)
         if n:
             sizes.append((width,n))
+    orphan=sum(not u.get("trip") for u in report["units"])
+    if orphan:
+        sizes.append((4,orphan))
     if report["farms"]:
-        sizes.append((9,len(report["farms"])+1))
+        sizes.append((10,len(report["farms"])+1))
     tables=re.findall(r'<table .*?</table>',page,re.S)
     require(len(tables)==len(sizes),"Cantidad de matrices incorrecta")
     for table,(width,n) in zip(tables,sizes):
-        rows=[row.count("<td ") for row in table.split("</tr>") if "<td " in row]
+        rows=[row.count("<td ")+sum(int(k)-1 for k in re.findall(r'<td class="off" colspan="([34])"',row)) for row in table.split("</tr>") if "<td " in row]
         require(rows==[width]*n,"Matriz incompleta")
-        if width==18:
-            require(re.findall('colspan="([0-9]+)"',table)==["2","5","3","3","4"],"Agrupación incorrecta")
+        if width==19:
+            require(re.findall('colspan="([0-9]+)"',table.split('</tr>')[0])==["2","5","3","4","4"],"Agrupación incorrecta")
 
 
 def visual(sheet, image, report):
@@ -90,7 +93,7 @@ def visual(sheet, image, report):
     for label in ("Camiones","Tractomulas","Contenedores de origen","Crossdocking","Pallets = hora"):
         require("".join(label.split()) in text, "Texto fuera de página: "+label)
     for t in report["trips"]:
-        require(t["label"].split("·")[1].strip() in text,"Placa ausente en PDF")
+        require(t["label"].split("·")[1].splitlines()[0].strip() in text,"Placa ausente en PDF")
     require(any("Poppins" in str(font) for font in sheet.get_fonts()), "Tipografía corporativa ausente")
     require(all(b[0]>=-1 and b[2]<=sheet.rect.width+1 and b[3]<=sheet.rect.height+1
                 for b in sheet.get_text("blocks")), "Contenido fuera del área imprimible")

@@ -53,7 +53,7 @@ class Standard(unittest.TestCase):
         r["trips"][0].update(kind="Tractomula",label="1 · DEMO · U\nSur",cells=["08:00","!"]+["·"]*15,closed=False)
         r["farms"][0].update(counts=[0,1,0,0,0,0],linked=1)
         png,html=document(r)
-        self.assertEqual(png.split("<section>")[1].split("</section>")[0].count("<strong>"),4)
+        self.assertEqual(png.split("<section>")[1].split("</section>")[0].count("<strong>"),5)
         self.assertIn('<small>Sur</small>',png)
         self.assertLess(png.index("sin vehículo"),png.index("pallet por finca"))
         self.assertLess(png.index("pallet por finca"),png.index("<h2>Crossdocking"))

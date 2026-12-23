@@ -1,3 +1,7 @@
+## 1.3.0
+
+Visitas por OP, cantidades y armado, pendientes, hitos portuarios, equipos sin vehículo y cinco indicadores. Se conserva el desglose de SSCC y se añade En camión.
+
 # Historial
 
 ## v1.2.1

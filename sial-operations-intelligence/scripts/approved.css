@@ -12,3 +12,30 @@ small{display:block}#more article{padding:12px 0;border-bottom:1px solid #cadbe7
 @media screen{main{max-width:100%}}
 @media screen and (max-width:1000px){section{display:grid;grid-template-columns:1fr 1fr}main{padding:20px;border-width:5px}h1{font-size:26px}h1 span{float:none;display:block}h2,aside{display:block}h2 span{display:block;text-align:left}header img{max-width:36%;height:auto}figure{font-size:10px;max-width:50%}figure strong{font-size:20px}section article,section article:first-child{padding:6px;border:none;font-size:14px}section strong,section article i{font-size:16px}section article i{float:none;display:block}.scroll td:first-child{position:sticky;left:0;background:white}}
 @media print{*{print-color-adjust:exact}#more{display:none}}
+
+.summary{display:grid;grid-template-columns:36% 62%;gap:2%}
+.summary>div{min-width:0;overflow-wrap:anywhere}
+.summary th{font-size:13px;overflow-wrap:anywhere;padding:8px 2px}
+.summary .pallet th:first-child{width:19%}
+.summary>div:first-child th:first-child{width:32%}
+.summary td,.summary p,.summary h2 span{font-size:15px}
+.summary h2{display:block;font-size:21px}
+.summary h2 span{display:block}
+.summary p b{display:block;margin-top:10px;color:#00624f}
+.milestones{background:#e4f5ed;padding:10px;color:#00624f;font-weight:600}
+.route th{font-size:13px}
+.route td:nth-child(15){border-left:0}
+.route td:nth-child(16){border-left:3px solid #d5e3ed}
+td.bad{background:#ffdddd;color:#9b1717}
+td.off{background:#e9eef2;color:#485965}
+@media screen and (max-width:1200px){.summary{display:block}}
+
+.summary .scroll table{min-width:0}
+.summary .scroll th{font-size:12px;line-height:1.35}
+.summary .scroll td{padding:6px 2px}
+.summary .scroll th:last-child{width:7%}
+.summary>div:first-child .scroll th:last-child{width:22%}
+.summary .scroll td:first-child{font-size:14px}
+.summary .scroll td:last-child.bad{color:#9b1717}
+.summary p b{font-size:18px}
+@media screen and (max-width:1200px){.summary .scroll table{min-width:780px}}
