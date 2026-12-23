@@ -1,3 +1,7 @@
+## 1.5.2
+
+Inspecciones de equipos sin vehículo diferenciadas por estado, evidencia individual y cobertura de la consulta.
+
 ## 1.5.1
 
 Excluir el máximo de armado de la OP al comprobar si hubo avance físico en visitas posteriores.

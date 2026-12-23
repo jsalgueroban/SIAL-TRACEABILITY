@@ -8,17 +8,39 @@ def clocked(value):
     return isinstance(value, str) and ':' in value
 
 
+INSPECTIONS={
+    'not_started':('no iniciada','off'),
+    'in_progress':('en curso','warn'),
+    'approved':('aprobada','ok'),
+    'rejected':('rechazada','bad'),
+    'no_record':('sin registro','off'),
+    'unknown':('sin verificar','warn'),
+}
+
+
+def inspection_status(unit,key,cut):
+    status=unit.get(key+'_status','unknown')
+    if status=='pending':  # Los cortes anteriores no distinguen inicio de ausencia.
+        status='unknown'
+    if status not in INSPECTIONS:
+        raise ValueError('Estado de inspección inválido')
+    value=unit.get(key)
+    if status in ('approved','rejected','in_progress') and not clocked(value):
+        raise ValueError('Falta evidencia horaria de inspección')
+    if status in ('not_started','no_record') and value not in (None,'·'):
+        raise ValueError('Inspección sin actividad incompatible con un evento')
+    if status in ('not_started','in_progress','no_record'):
+        if not unit.get(key+'_basis','').strip():
+            raise ValueError('Falta evidencia individual de inspección')
+    if status=='no_record' and unit.get(key+'_review_complete') is not True:
+        raise ValueError('Sin registro requiere una revisión completa de la inspección')
+    if clocked(value) and time(value)>cut:
+        raise ValueError('Inspección posterior al corte')
+    return status
+
+
 def equipment_status(unit, cut):
-    states=[]
-    for key in ('internal','external'):
-        value=unit.get(key)
-        status=unit.get(key+'_status','unknown')
-        if status not in ('approved','rejected','pending','unknown'):
-            raise ValueError('Estado de inspección inválido')
-        if status in ('approved','rejected') and not clocked(value):
-            raise ValueError('Falta evidencia horaria de inspección')
-        states.append(dict(approved='aprobada',rejected='rechazada',
-                           pending='pendiente',unknown='sin verificar')[status])
+    states=[INSPECTIONS[inspection_status(unit,key,cut)][0] for key in ('internal','external')]
     ready=unit.get('dispatch_ready')
     if ready is not None:
         if type(ready)!=bool or not unit.get('dispatch_basis','').strip():

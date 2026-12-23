@@ -236,6 +236,18 @@ def stamp(value,cut):
     return at.strftime("%d/%m %H:%M")
 
 
+def inspection_cell(unit,key,cut):
+    from insights import INSPECTIONS,inspection_status
+    status=inspection_status(unit,key,cut)
+    label,style=INSPECTIONS[status]
+    hour=stamp(unit.get(key),cut)
+    if hour not in SYMBOLS:
+        if status=='approved':
+            return hour
+        label+=chr(10)+hour
+    return dict(text=label.capitalize(),style=style)
+
+
 def table(head,rows,wide=False,total=False):
     cls="route" if wide else "pallet"
     html=f'<div class="scroll"><table class="{cls}"><tr>'
@@ -256,6 +268,8 @@ def table(head,rows,wide=False,total=False):
                 continue
             v=str(item)
             style=SYMBOLS.get(v,"ok" if j and ":" in v else "") if j else ""
+            if isinstance(item,dict):
+                v,style=item["text"],item["style"]
             if item=="0 !":
                 style="bad"
             if j and not total and type(item)==int:
@@ -381,7 +395,7 @@ def document(r,previous=None):
     if orphan:
         page+=f'<h2>Contenedores sin vehículo<span>{len(orphan)} equipo{"s" if len(orphan)!=1 else ""}</span></h2>'
         page+=table(["Contenedor","Programación","Interna","Externa"],
-                    [[u["id"]]+[stamp(u.get(k),cut) for k in ("scheduled","internal","external")] for u in orphan])
+                    [[u["id"],stamp(u.get("scheduled"),cut),inspection_cell(u,"internal",cut),inspection_cell(u,"external",cut)] for u in orphan])
     if split:
         page+='</div><div>'
     farms=r["farms"]
