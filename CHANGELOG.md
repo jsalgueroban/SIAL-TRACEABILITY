@@ -1,3 +1,7 @@
+## 1.3.1
+
+Armado por visita separado del máximo de la OP. Matrices compactas y tabla única de equipos sin vehículo con observaciones en HTML.
+
 ## 1.3.0
 
 Visitas por OP, cantidades y armado, pendientes, hitos portuarios, equipos sin vehículo y cinco indicadores. Se conserva el desglose de SSCC y se añade En camión.

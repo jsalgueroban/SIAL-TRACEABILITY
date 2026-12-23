@@ -1,4 +1,6 @@
-# Visitas y seguimiento operativo · 1.3.0
+# Visitas y seguimiento operativo · 1.3.1
+
+En rutas multifinca conservar en cells de la OP el máximo del manifiesto completo para conciliación. Registrar last_arm (HH:MM) en cada visita con pallets, a partir de los SSCC de esa parada. En visitas intermedias debe coincidir con phases. En la última nunca copiar el máximo global por defecto. Si falta evidencia local se muestra s/v. Con cero pallets no trasladar horas de otras fincas. Mantener los símbolos de pendientes y contingencias. Contrastar fechas en el detalle al cruzar medianoche. No repetir los equipos sin vehículo en notas del ejecutivo. Su detalle se conserva en HTML.
 
 Aplicar junto a daily.md, sources.md y las reglas de cobertura y aprobación. En cada corte nuevo verificar la ruta prevista y registrar trips[].visits en orden, incluso con una sola visita o fincas repetidas. Si no se conoce la ruta, omitir visits y explicar la cobertura. Los cortes antiguos siguen disponibles sin deducir visitas. Una OP cuenta una vez en Viajes y en su tipo. Mantener en label la OP, placa y equipo separados por · y los destinos en segunda línea.
 

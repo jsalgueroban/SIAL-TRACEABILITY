@@ -103,8 +103,9 @@ def validate(r):
         if r.get("equipment_verified") and any(type(u.get(k))!=bool for k in ("cross","exported")):
             raise ValueError("Estado de equipo sin verificar")
     for t in r["trips"]:
-        for row,_,_,last,_ in visit_rows(t):
+        for index,(row,_,_,last,_) in enumerate(visit_rows(t)):
             validate_row(row,r)
+            visit_arm(t,index,row["cells"],2 if t["kind"]=="Camión" else 10)
             if "visits" in t and t["closed"] and any(x in row["cells"] for x in ("!","C","SO","ST")):
                 raise ValueError("Visita pendiente incompatible con cierre")
         for key in ("port_load","operational_close"):
@@ -149,6 +150,32 @@ def validate_row(t,r):
         raise ValueError("Separar contingencia y cierre digital")
     if t.get("closed") and h[labels.index("Salida puerto") if labels==TRUCK else 15] in SYMBOLS:
         raise ValueError("Falta salida final")
+
+def visit_arm(t, index, cells, arm):
+    """Keep the OP manifest maximum independent of the displayed visit."""
+    visits=t.get("visits")
+    if not visits:
+        return cells[arm]
+    v=visits[index]
+    value=v.get("last_arm")
+    original=cells[arm]
+    if value is not None:
+        from datetime import datetime
+        if (not v.get("quantity") or not isinstance(value,str)
+                or datetime.strptime(value,"%H:%M").strftime("%H:%M")!=value
+                or original in SYMBOLS
+                or (index<len(visits)-1 and value!=original)):
+            raise ValueError("Armado de visita incompatible con el cargue")
+    if original in SYMBOLS:
+        return original
+    if v.get("quantity")==0:
+        return "—"
+    if value is not None:
+        return value
+    if index and index==len(visits)-1:
+        return "s/v"
+    return original
+
 
 def visit_rows(t):
     truck=t["kind"]=="Camión"
@@ -298,7 +325,7 @@ def document(r,previous=None):
                 ["Programación vehicular","Programación de equipo","Ingreso a puerto de origen","Inspección externa del vacío","Inspección interna del vacío","Despacho vacío","Salida de origen","Ingreso a finca","Inspección externa en finca","Inspección interna en finca","Armado","Cargue","Salida de finca","Retorno a puerto","Recibo","Salida final","Exportación"])
         for t in items:
             for index,(row,farm,qty,last,context) in enumerate(visit_rows(t)):
-                symbols.append(row)
+
                 name=t["label"]
                 if farm:
                     identity_line=" · ".join(name.split(chr(10))[0].split("·")[:2 if truck else 3])
@@ -314,6 +341,8 @@ def document(r,previous=None):
                 if not last:
                     n=3 if truck else 4
                     cells[-n:]=[(n,)]+[None]*(n-1)
+                cells[idx]=visit_arm(t,index,cells,idx)
+                symbols.append(dict(row,cells=cells[:]))
                 cells.insert(idx+1,qty if qty is not None else "s/v")
                 rows.append([name]+cells)
         count=str(len(rows)) if all("visits" in t for t in items) else "Sin verificar"
@@ -321,7 +350,7 @@ def document(r,previous=None):
         if r.get(label):
             page+='<p>'+escape(r[label])+'</p>'
         page+=table(["Viaje · placa · finca",*cols[:idx],"Armado","Cant. pallets",*cols[idx+1:]],rows,not truck)
-        page+='<div class="legend">Verde · Registro confirmado　 Rojo ! · Primer pendiente por visita　 Gris · Sin registro o no aplica<br>'+legend_for(symbols)+("　 Ext. / Int. · Inspección externa / interna　 Asign. · Despacho vacío" if not truck else "")+'</div>'
+        page+='<div class="legend">Verde · Registro confirmado　 Rojo ! · Primer pendiente por visita　 Gris · Sin registro o no aplica　'+legend_for(symbols)+("　 Ext. / Int. · Inspección externa / interna　 Asign. · Despacho vacío" if not truck else "")+'</div>'
         for note in r.get(label+"_notes",[]):
             page+='<p>'+escape(note)+'</p>'
         for t in items:
@@ -349,8 +378,6 @@ def document(r,previous=None):
         page+=f'<h2>Contenedores sin vehículo<span>{len(orphan)} equipo{"s" if len(orphan)!=1 else ""}</span></h2>'
         page+=table(["Contenedor","Programación","Interna","Externa"],
                     [[u["id"]]+[stamp(u.get(k),cut) for k in ("scheduled","internal","external")] for u in orphan])
-    for item in orphan:
-        page+='<aside><b>'+escape(item["id"])+'</b><div>'+escape(item["detail"])+'</div></aside>'
     if split:
         page+='</div><div>'
     farms=r["farms"]
@@ -399,8 +426,13 @@ def document(r,previous=None):
     page+='<h2>Crossdocking<span>'+cross_text+'</span></h2>'
     for note in r.get("cross_notes",[]):
         page+='<p>'+escape(note)+'</p>'
-    footer='<footer>Cant. = pallets por visita. Armado / Pallets = hora del último armado vinculado. Cargue = último pallet en camión o cierre del cargue del contenedor.<br>Pendiente indica ausencia de evidencia al corte. La salida intermedia no acredita retorno. El HTML detalla las fases y las incidencias. El retorno de origen y el crossdocking se evalúan por separado.</footer>'
-    extra='<h2>Detalle de armado y carga</h2>'
+    footer='<footer>Cant. = pallets por visita. Armado / Pallets = hora del último armado vinculado a esa visita. Cargue = último pallet en camión o cierre del cargue del contenedor.<br>Pendiente indica ausencia de evidencia al corte. La salida intermedia no acredita retorno. El HTML detalla las fases y las incidencias. El retorno de origen y el crossdocking se evalúan por separado.</footer>'
+    extra=""
+    if orphan:
+        extra+="<h2>Observaciones de equipos sin vehículo</h2>"
+        for item in orphan:
+            extra+="<article><b>"+escape(item["id"])+"</b> · "+escape(item["detail"])+"</article>"
+    extra+='<h2>Detalle de armado y carga</h2>'
     if farms:
         extra+=table(["Finca","Primer armado","Último armado","Cargados sin salida"],[[x["id"],x["first"],x["last"],x["counts"][1]] for x in farms])
     extra+='<p>'+escape(r["source_note"])+'</p>'

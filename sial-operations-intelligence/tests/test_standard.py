@@ -12,7 +12,8 @@ class Standard(unittest.TestCase):
         png,html=document(sample())
         self.assertIn("1 de 1 · 100 %",png)
         self.assertIn("Visita A y visita B",html)
-        self.assertIn("Sin vínculo",png)
+        self.assertNotIn("Sin vínculo",png)
+        self.assertIn("Sin vínculo",html)
         self.assertIn("0 de 1 · 0 %",png)
     def test_missing(self):
         r=sample()
