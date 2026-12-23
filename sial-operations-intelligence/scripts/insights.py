@@ -64,6 +64,100 @@ def state(t, rows):
     return 'Programado sin inicio registrado'
 
 
+def resolve_loads(raw):
+    """Resolver solo horas del mismo cargue sin alterar el corte de origen."""
+    report=deepcopy(raw)
+    for t in report['trips']:
+        tractor=t['kind']=='Tractomula'
+        if t.get('visit_order_verified') is True and not t.get('visit_order_basis','').strip():
+            raise ValueError('Falta evidencia del orden de visitas')
+        visits=t.get('visits',[])
+        for i,v in enumerate(visits):
+            last=i==len(visits)-1
+            cells=t['cells'] if last else v['phases']
+            index=(11 if tractor else 3) if last else -2
+            stamps=[]
+            for key,name in [('load_start_at','Inicio de cargue'),('last_pallet_at','Último pallet'),
+                             ('load_end_at','Fin de cargue')]:
+                if key not in v:
+                    continue
+                stamp=time(v[key])
+                if (stamp.date()<date.fromisoformat(report['day']) or stamp>time(report['cut'])
+                        or (stamps and stamp<stamps[-1])):
+                    raise ValueError('Secuencia de cargue incompatible con el corte')
+                stamps.append(stamp)
+                t['detail']+=f" {v['farm']} · {name} el {stamp:%d/%m a las %H:%M}."
+            if 'last_pallet_at' not in v and 'load_end_at' not in v:
+                continue
+            final='load_end_at' in v
+            hour=stamps[-1].strftime('%H:%M')
+            if cells[index]!=hour:
+                if not (final and 'last_pallet_at' in v and
+                        cells[index]==time(v['last_pallet_at']).strftime('%H:%M')):
+                    raise ValueError('Hora de contexto incompatible con la matriz')
+                cells[index]=hour
+            events=t.get('vehicle_events',{}) if last else v.get('vehicle_events',{})
+            for j,entry in [(7 if tractor else 1,True),(12 if tractor else 4,False)]:
+                event=events.get(str(j))
+                if event:
+                    at=time(event['at'])
+                    if (entry and stamps[0]<at) or (not entry and stamps[-1]>at):
+                        raise ValueError('Cargue fuera de la visita')
+            if not final:
+                t['detail']+=' Último pallet como referencia, sin fin de cargue acreditado.'
+    return report
+
+
+def sequence(t,rows,visits):
+    """El orden de las visitas se acredita en origen. No inferir bloqueos por huecos."""
+    if t['closed'] or t.get('interrupted') or t.get('contingency'):
+        return ''
+    tractor=t['kind']=='Tractomula'
+    start,end=(7,12) if tractor else (1,4)
+    phases=(['programación','programación de equipo','ingreso a origen','inspección externa',
+             'inspección interna','asignación del vacío','salida del vacío','ingreso a finca',
+             'inspección externa','inspección interna','armado','cargue','salida de finca',
+             'retorno a puerto','recibo','salida final','exportación'] if tractor else
+            ['programación','ingreso a finca','armado','cargue','salida de finca',
+             'ingreso a puerto','descarga','salida final'])
+    if any(x in ('ST','SO','C','X','E','?','s/v') for row in rows for x in row):
+        return 'Secuencia pendiente de verificación'
+    first=None
+    messages=[]
+    for i,(v,c) in enumerate(zip(visits,rows)):
+        if '!' not in c and not v.get('quantity_pending'):
+            continue
+        j=c.index('!') if '!' in c else end-2
+        if i and j<start:
+            continue
+        phase='pallets vinculados' if v.get('quantity_pending') else phases[j]
+        if start<=j<=end:
+            if j==end:
+                phase='salida de '+v['farm']
+            elif j==start:
+                phase='ingreso a '+v['farm']
+            else:
+                phase+=' en '+v['farm']
+        if first is None:
+            first=(i,j,phase)
+            if i and t.get('visit_order_verified') is not True and not clocked(rows[i-1][end]):
+                return 'Orden de pendientes sin verificar'
+            messages.append('Pendiente principal · '+phase)
+            if len(visits)>1:
+                v['context']='Pendiente principal. '+v['context']
+        elif (t.get('visit_order_verified') is True and first[1]==end and j==start
+              and i>first[0] and not any(clocked(x) for row in rows[first[0]+1:i+1]
+                                         for x in row[start:])):
+            v['context']='Paso posterior a la salida de '+visits[first[0]]['farm']+'. '+v['context']
+            messages.append(phase+' depende de la salida anterior y aún no es exigible por secuencia')
+        else:
+            messages.append('Otro registro pendiente · '+phase+'. Dependencia sin verificar')
+    if first and len(rows)==1 and first[1] in (start,end-1,end) and not any(
+            clocked(x) for x in rows[first[0]][first[1]+1:] if x not in ('—','·')):
+        messages.append('Las fases posteriores de la ruta dependen de este paso')
+    return '. '.join(messages)
+
+
 def trip_info(t, visit_rows, day):
     tractor=t['kind']=='Tractomula'
     start,end,port=(7,12,13) if tractor else (1,4,5)
@@ -71,7 +165,8 @@ def trip_info(t, visit_rows, day):
     rows=[row['cells'] for row,*_ in visit_rows(t)]
     status=state(t,rows)
     arrived=sum(clocked(c[start]) for c in rows)
-    loaded=sum(clocked(c[end-1]) for c in rows)
+    loaded=sum(clocked(c[end-1]) and ('last_pallet_at' not in v or 'load_end_at' in v)
+               for c,v in zip(rows,visits or [{}]))
     pending=[]
     if visits:
         for i,(v,c) in enumerate(zip(visits,rows)):
@@ -114,9 +209,14 @@ def trip_info(t, visit_rows, day):
                 if label[-5:] not in context:
                     context=label+'. '+context
             v['context']=context
+        order=sequence(t,rows,visits)
+        if order:
+            status+='. '+order
         status+=f'. Visitas con ingreso {arrived} de {len(rows)}. Cargues finalizados {loaded} de {len(rows)}'
         if pending:
             status+='. Sin ingreso registrado en '+', '.join(pending)
+        if any('last_pallet_at' in v and 'load_end_at' not in v for v in visits):
+            status=status.replace('Cargue registrado sin salida de finca','Último pallet registrado sin fin de cargue acreditado')
         if tractor:
             status+='. Exportación '+('registrada a las '+t['cells'][16] if clocked(t['cells'][16]) else 'sin registro en la matriz')
         amounts=[v.get('quantity') for v in visits]
@@ -184,8 +284,13 @@ def analyze(raw,visit_rows):
         active=[u for u in units+prior if u.get('trip') in ids and u.get('cross')]
         if active and all(type(u.get('cross_closed'))==bool for u in active):
             closed=sum(u['cross_closed'] for u in active)
-            r.setdefault('cross_notes',[]).append(f'En los viajes del día, {closed} de {len(active)} equipos en crossdocking registran cierre operativo. El indicador superior solo considera equipos programados ese día.')
+            r.setdefault('cross_notes',[]).append(f'En los viajes del día, {closed} de {len(active)} equipos en crossdocking registran cierre operativo. {len(active)-closed} sin cierre registrado. El indicador superior solo considera equipos programados ese día.')
     if r.get('pallets_verified') and all('linked' in f for f in r['farms']):
+        farms=r['farms']
+        if farms and all(sum(f.get('breakdown',[0,0,0]))==f['counts'][5] for f in farms):
+            received=sum(f['counts'][3] for f in farms)
+            truck,container,reloaded=map(sum,zip(*(f.get('breakdown',[0,0,0]) for f in farms)))
+            r['lead']=r.get('lead','')+f' En puerto, {received+reloaded} pallets ({received} recibidos y {reloaded} recargados). Descargados, {truck+container} ({truck} de camión y {container} de contenedor).'
         linked=0
         for f in r['farms']:
             linked+=f['linked']

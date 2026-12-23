@@ -1,3 +1,7 @@
+## 1.5.0
+
+Pendiente principal y dependencias verificadas, prioridad del fin de cargue, totales de puerto y descarga, cierres independientes. Sin cambios de plantilla.
+
 ## 1.4.0
 
 Interpretación por viaje y visita, disponibilidad con evidencia propia, conciliación de cantidades y equipos anteriores. Se conservan plantilla, orden y denominadores.

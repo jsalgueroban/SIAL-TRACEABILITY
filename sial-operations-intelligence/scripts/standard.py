@@ -266,7 +266,9 @@ def table(head,rows,wide=False,total=False):
 
 def document(r,previous=None):
     validate(r)
-    from insights import analyze
+    from insights import analyze,resolve_loads
+    r=resolve_loads(r)
+    validate(r)
     r=analyze(r,visit_rows)
     day=date.fromisoformat(r["day"])
     cut=time(r["cut"])
@@ -428,7 +430,7 @@ def document(r,previous=None):
     page+='<h2>Crossdocking<span>'+cross_text+'</span></h2>'
     for note in r.get("cross_notes",[]):
         page+='<p>'+escape(note)+'</p>'
-    footer='<footer>Cant. = pallets por visita. Armado / Pallets = hora del último armado vinculado a esa visita. Cargue = último pallet en camión o cierre del cargue del contenedor.<br>Pendiente indica ausencia de evidencia al corte. La salida intermedia no acredita retorno. El HTML detalla las fases y las incidencias. El retorno de origen y el crossdocking se evalúan por separado.</footer>'
+    footer='<footer>Cant. = pallets por visita. Armado / Pallets = hora del último armado vinculado a esa visita. Cargue = fin registrado. Si solo consta el último pallet, se indica en el detalle.<br>En tractomulas, Asign. indica asignación del vacío al vehículo. La salida de origen inicia el traslado a finca. La salida final acredita la salida física tras el retorno. Una salida intermedia no acredita retorno. El cierre vehicular no acredita cierre logístico ni exportación. Pendiente indica falta de evidencia al corte.</footer>'
     extra=""
     if orphan:
         extra+="<h2>Observaciones de equipos sin vehículo</h2>"
