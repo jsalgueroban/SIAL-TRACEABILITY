@@ -54,3 +54,7 @@ main>p,.summary p{line-height:1.34}
 .summary p b{margin-top:6px}
 .summary .scroll td{padding:5px 2px}
 footer{margin-top:12px;padding-top:8px}
+
+.pallet-info{margin-top:12px;border-top:1px solid #cadbe7}
+.pallet-info p{padding:7px 0;border-bottom:1px solid #e1eaf0}
+.pallet-info strong{color:#005caa;font-weight:600}

@@ -320,7 +320,7 @@ def document(r,previous=None):
             page+=f'<p>{r["unique"]-previous["unique"]:+d} pallets desde {time(previous["cut"]):%H:%M}</p>'
     codes={"!":"Primer pendiente","·":"Sin registro","—":"No aplica","?":"Según ruta","X":"Interrupción definitiva","SO":"Sin operación efectiva","ST":"Sin traza posterior","E":"Error","C":"Contingencia","s/v":"Sin verificar"}
     def legend_for(items): return "　　".join(f"<b>{k}</b> {v}" for k,v in codes.items() if any(k in x["cells"] for x in items))
-    completed=[str(t["id"]) for t in trips if t["closed"]]
+    completed=sorted((str(t["id"]) for t in trips if t["closed"]),key=lambda v:(not v.isdecimal(),int(v) if v.isdecimal() else v))
     if completed:
         page+='<p><b>Recorrido completado</b> · '+escape(", ".join(completed))+'</p>'
     milestones=[]
@@ -399,39 +399,19 @@ def document(r,previous=None):
     if split:
         page+='</div><div>'
     farms=r["farms"]
-    rows=[]
-    linked=0
-    exceptions=[]
-    for f in farms:
-        built,loaded,transit,received,exported,other=f["counts"]
-        truck,unit,reload=f.get("breakdown",[0,0,0])
-        if min(truck,unit,reload)<0 or truck+unit+reload>other:
-            raise ValueError("Desglose de SSCC inconsistente")
-        if not 0<=f.get("linked",0)<=sum(f["counts"]):
-            raise ValueError("Vínculos fuera del total")
-        linked+=f.get("linked",0)
-        extra_count=loaded+other-truck-unit-reload
-        name=f["id"].split(" · ")[-1]
-        if loaded:
-            exceptions.append(f"{name} · {loaded} con cargue sin salida registrada")
-        if extra_count>loaded:
-            exceptions.append(f"{name} · {extra_count-loaded} en otros estados sin desglose")
-        rows.append([name,built,loaded,transit,received,truck,unit,reload,exported,str(sum(f["counts"]))+(" *" if extra_count else "")])
-    sums=[sum(x[i] for x in rows) for i in range(1,9)]
-    info=f"{sums[0]} solo " + ("armado" if sums[0]==1 else "armados")
-    if farms and all("linked" in x for x in farms):
-        link_text="vinculado" if linked==1 else "vinculados"
-        info=f"{linked} {link_text} a viajes y {info}"
+    from pallets import render_notes
+    balance=r["_balance"]
+    rows=list(balance.rows)
+    sums=balance.totals
+    info="SSCC únicos" if farms else ""
     noun="pallet" if r["unique"]==1 else "pallets"
     page+=f'<h2>{r["unique"]} {noun} por finca<span>{info}</span></h2>'
     if r.get("pallets_verified") is False:
         page=page.rsplit("<h2>",1)[0]+"<h2>Pallets por finca<span>Cobertura parcial · Total sin verificar</span></h2>"
     if farms:
-        diff=r["unique"]-sum(sums)
-        rows.append(["Subtotal visible" if r.get("pallets_verified") is False else "Total",*sums,str(r["unique"])+(" *" if exceptions else "")])
+        rows.append(["Subtotal visible" if r.get("pallets_verified") is False else "Total",*sums,str(r["unique"])+(" *" if balance.exceptions else "")])
         page+=table("Finca|Solo armados|En camión|En tránsito|Recibidos|Desc. camión|Desc. contenedor|Recargados|Exportados|Total".split("|"),rows,total=True)
-        if exceptions:
-            page+='<small>'+"* "+"Incluidos en el total　"+escape(" / ".join(exceptions))+'</small>'
+    page+=render_notes(balance,r)
     if split:
         page+="</div></div>"
     cross_text="Sin casos registrados" if not cross else f'{sum(x.get("exported") is True for x in cross)} de {len(cross)} equipos con exportación registrada'
@@ -440,7 +420,7 @@ def document(r,previous=None):
         cross_text="1 equipo con exportación registrada" if cross[0]["exported"] else "1 equipo sin exportación registrada"
     if cross and r.get("equipment_verified") and all(type(u.get("cross_closed")) is bool for u in cross):
         closed=sum(u["cross_closed"] for u in cross)
-        cross_text=f"Cierre operativo {closed} de {len(cross)}　/　"+cross_text
+        cross_text=f"Equipos programados · Cierre operativo {closed} de {len(cross)}　/　"+cross_text
     page+='<h2>Crossdocking<span>'+cross_text+'</span></h2>'
     for note in r.get("cross_notes",[]):
         page+='<p>'+escape(note)+'</p>'

@@ -1,3 +1,7 @@
+## 1.7.0
+
+Una sola conciliación por finca para tabla, consolidados y excepciones. Notas de pallets bajo su tabla, separadas del resumen y del crossdocking.
+
 ## 1.6.0
 
 Actualización automática previa a cada reporte desde etiquetas estables de main. Conserva respaldo, pruebas y protección de cambios locales.

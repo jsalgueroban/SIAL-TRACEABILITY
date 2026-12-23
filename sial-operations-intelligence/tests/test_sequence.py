@@ -47,11 +47,14 @@ class Sequence(unittest.TestCase):
         r['pallets_verified']=True
         r['farms']=[dict(counts=[0,0,0,2,0,8],linked=10,breakdown=[2,5,1],id='F')]
         r['unique']=10
-        lead=analyze(r,visit_rows)['lead']
-        self.assertIn('En puerto, 3',lead)
-        self.assertIn('Descargados, 7',lead)
+        from pallets import lines
+        report=analyze(r,visit_rows)
+        data=dict(lines(report['_balance'],10))
+        self.assertTrue(data['En puerto'].startswith('3 en total'))
+        self.assertTrue(data['Descargados'].startswith('7 en total'))
+        self.assertNotIn('Descargados',report['lead'])
         r['farms'][0]['breakdown']=[2,4,1]
-        self.assertNotIn('Descargados,',analyze(r,visit_rows).get('lead',''))
+        self.assertNotIn('Descargados',dict(lines(analyze(r,visit_rows)['_balance'],10)))
 
     def test_no_unverified_order(self):
         r=route()

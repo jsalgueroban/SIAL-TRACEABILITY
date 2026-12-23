@@ -282,7 +282,12 @@ def analyze(raw,visit_rows):
         arrivals,loads,total,returns=map(sum,zip(*counts))
         missing=sum(a==0 for a,_,_,_ in counts)
         partial=sum(0<a<n for a,_,n,_ in counts)
-        r['lead']=r.get('lead','')+f' Ingresos a finca registrados en {arrivals} de {total} visitas. {missing} viajes sin ingreso y {partial} con visitas parciales.'
+        summary=f'Ingreso registrado en {arrivals} de {total} visitas.'
+        if missing:
+            summary+=f' Viajes sin ingreso inicial · {missing}.'
+        if partial:
+            summary+=f' Rutas con visitas parciales · {partial}.'
+        r['lead']=' '.join(filter(None,[r.get('lead','').strip(),summary]))
         r['notes'].append(f'Fin de cargue registrado en {loads} de {total} visitas. Retorno a puerto o zona externa en {returns} de {len(trips)} viajes.')
     for u in units:
         if not u.get('trip') and any(k in u for k in ('internal_status','external_status','dispatch_ready')):
@@ -308,20 +313,14 @@ def analyze(raw,visit_rows):
         active=[u for u in units+prior if u.get('trip') in ids and u.get('cross')]
         if active and all(type(u.get('cross_closed'))==bool for u in active):
             closed=sum(u['cross_closed'] for u in active)
-            r.setdefault('cross_notes',[]).append(f'En los viajes del día, {closed} de {len(active)} equipos en crossdocking registran cierre operativo. {len(active)-closed} sin cierre registrado. El indicador superior solo considera equipos programados ese día.')
-    if r.get('pallets_verified') and all('linked' in f for f in r['farms']):
-        farms=r['farms']
-        if farms and all(sum(f.get('breakdown',[0,0,0]))==f['counts'][5] for f in farms):
-            received=sum(f['counts'][3] for f in farms)
-            truck,container,reloaded=map(sum,zip(*(f.get('breakdown',[0,0,0]) for f in farms)))
-            r['lead']=r.get('lead','')+f' En puerto, {received+reloaded} pallets ({received} recibidos y {reloaded} recargados). Descargados, {truck+container} ({truck} de camión y {container} de contenedor).'
-        linked=0
-        for f in r['farms']:
-            linked+=f['linked']
-            boxes=f.get('incomplete_boxes',[])
-            if len(boxes)>sum(f['counts']) or any(type(q)!=int or q<0 for q in boxes):
-                raise ValueError('Contenido incompleto incompatible con los pallets de la finca')
-            if boxes:
-                r['notes'].append(f"{f['id']} · Pallets incompletos con "+' y '.join(map(str,boxes))+' cajas.')
-        r['notes'].append(f"De {r['unique']} códigos únicos, {linked} tienen vínculo de origen y {r['unique']-linked} no lo tienen. Las recargas no suman otro pallet.")
+            r.setdefault('cross_notes',[]).append(f'Viajes del día · Cierre operativo en {closed} de {len(active)} equipos. {len(active)-closed} sin cierre registrado.')
+    from pallets import normalize
+    r["_balance"]=normalize(r)
+    # Los textos libres no se reclasifican por palabras sueltas. Conservar
+    # literalmente la primera copia de cada observación en su ámbito.
+    for key in ('Camiones_notes','Tractomulas_notes','pallet_notes','cross_notes','notes'):
+        if key in r:
+            if not isinstance(r[key],list) or any(not isinstance(v,str) for v in r[key]):
+                raise ValueError('Notas inválidas en '+key)
+            r[key]=list(dict.fromkeys(v for v in r[key] if v.strip()))
     return r
