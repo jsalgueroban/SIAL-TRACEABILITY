@@ -318,8 +318,12 @@ def document(r,previous=None):
             raise ValueError("Cortes incompatibles")
         if r.get("pallets_verified") is True and previous.get("pallets_verified") is True:
             page+=f'<p>{r["unique"]-previous["unique"]:+d} pallets desde {time(previous["cut"]):%H:%M}</p>'
-    codes={"!":"Primer pendiente","·":"Sin registro","—":"No aplica","?":"Según ruta","X":"Interrupción definitiva","SO":"Sin operación efectiva","ST":"Sin traza posterior","E":"Error","C":"Contingencia","s/v":"Sin verificar"}
-    def legend_for(items): return "　　".join(f"<b>{k}</b> {v}" for k,v in codes.items() if any(k in x["cells"] for x in items))
+    codes={"!":"Rojo · Primer pendiente por visita","·":"Gris · Sin registro","—":"Gris · No aplica","?":"Según ruta","X":"Interrupción definitiva","SO":"Sin operación efectiva","ST":"Sin traza posterior","E":"Error","C":"Contingencia","s/v":"Sin verificar"}
+    seen_codes=set()
+    def legend_for(items):
+        used=[k for k in codes if k not in seen_codes and any(k in x["cells"] for x in items)]
+        seen_codes.update(used)
+        return "　".join(f"<b>{k}</b> {codes[k]}" for k in used)
     completed=sorted((str(t["id"]) for t in trips if t["closed"]),key=lambda v:(not v.isdecimal(),int(v) if v.isdecimal() else v))
     if completed:
         page+='<p><b>Recorrido completado</b> · '+escape(", ".join(completed))+'</p>'
@@ -327,9 +331,18 @@ def document(r,previous=None):
     for t in trips:
         for key,name in [("port_load","Cargue en puerto"),("operational_close","Cierre operativo")]:
             if t.get(key) and t[key] not in SYMBOLS:
-                milestones.append(f'{name} · OP {t["id"]} · {stamp(t[key],cut)}')
+                milestones.append((time(t[key]),name,str(t["id"])))
     if milestones:
-        page+='<p class="milestones">'+escape("　 /　 ".join(milestones))+'</p>'
+        groups={}
+        for at,name,op in sorted(milestones):
+            groups.setdefault((at.date(),name),[]).append((op,at))
+        parts=[]
+        for (when,name),events in groups.items():
+            values=", ".join(f"OP {op} "+at.strftime("%d/%m %H:%M" if len(events)==1 else "%H:%M") for op,at in events)
+            parts.append(name+(when.strftime(" %d/%m") if len(events)>1 else "")+" · "+values)
+        page+='<p class="milestones">'+escape("　 /　 ".join(parts))+'</p>'
+    starts={}
+    legend_shown=False
     detail=''
     pending={}
     for label,items,cols in [('Camiones',trucks,TRUCK),('Tractomulas',tractors,TRACTOR)]:
@@ -355,7 +368,16 @@ def document(r,previous=None):
                 if "!" in cells and (last or cells.index("!")>=(1 if truck else 7)):
                     phase=phases[cells.index("!")]
                     info=" · ".join(filter(None,[farm,context or t.get("detail","")]))
-                    pending.setdefault(phase,[]).append((str(t["id"]),info))
+                    visit=t.get("visits",[{}])[index]
+                    if visit.get("context","").startswith("Pendiente principal. ") and len(t.get("visits",[]))>1:
+                        info=info.replace("Pendiente principal. ","",1)
+                    if visit.get("_plain_start"):
+                        starts.setdefault(farm,[]).append(f'OP {t["id"]} ({cells[0]})')
+                    elif "_depends_on" not in visit:
+                        for later in t.get("visits",[]):
+                            if later.get("_depends_on")==index:
+                                info+=" "+later["farm"]+" depende de esta salida. "+later["_dependent_note"]
+                        pending.setdefault(phase,[]).append((str(t["id"]),info))
                 if not last:
                     n=3 if truck else 4
                     cells[-n:]=[(n,)]+[None]*(n-1)
@@ -368,7 +390,12 @@ def document(r,previous=None):
         if r.get(label):
             page+='<p>'+escape(r[label])+'</p>'
         page+=table(["Viaje · placa · finca",*cols[:idx],"Armado","Cant. pallets",*cols[idx+1:]],rows,not truck)
-        page+='<div class="legend">Verde · Registro confirmado　 Rojo ! · Primer pendiente por visita　 Gris · Sin registro o no aplica　'+legend_for(symbols)+("　 Ext. / Int. · Inspección externa / interna　 Asign. · Despacho vacío" if not truck else "")+'</div>'
+        legend=("" if legend_shown else "Verde · Registro confirmado　")
+        legend+=legend_for(symbols)
+        if not truck:
+            legend+="　 Ext. / Int. · Inspección externa / interna　 Asign. · Asignación del vacío al vehículo"
+        page+='<div class="legend">'+legend+'</div>'
+        legend_shown=True
         for note in r.get(label+"_notes",[]):
             page+='<p>'+escape(note)+'</p>'
         for t in items:
@@ -383,15 +410,18 @@ def document(r,previous=None):
         ref=", ".join("OP-"+str(n) for n in case.get("trips",[]))
         page+='<aside><b>'+escape(case["farm"])+'<em>'+escape(ref)+'</em></b><div>'+escape(case["cause"]+" "+case["impact"])+'</div></aside>'
     orphan=[u for u in units if not u.get("trip")]
-    split=bool(pending or orphan)
+    split=bool(pending or starts or orphan)
     if split:
         page+='<div class="summary"><div>'
-    if pending:
+    if pending or starts:
         page+='<h2>Primera fase pendiente</h2>'
+        if starts:
+            page+='<p><b>Ingreso a finca · Sin inicio registrado (hora programada)</b></p>'
+            for farm,ops in starts.items():
+                page+='<p>'+escape(farm+" · "+", ".join(ops))+'</p>'
         for phase,group in pending.items():
-            page+='<p><b>'+escape(phase+" · "+", ".join(dict.fromkeys(op for op,_ in group)))+'</b></p>'
             for op,info in group:
-                page+='<p>'+escape("OP "+op+" · "+info)+'</p>'
+                page+='<p><b>'+escape(phase+" · "+op)+'</b>　'+escape(info)+'</p>'
     if orphan:
         page+=f'<h2>Contenedores sin vehículo<span>{len(orphan)} equipo{"s" if len(orphan)!=1 else ""}</span></h2>'
         page+=table(["Contenedor","Programación","Interna","Externa"],
@@ -424,32 +454,37 @@ def document(r,previous=None):
     page+='<h2>Crossdocking<span>'+cross_text+'</span></h2>'
     for note in r.get("cross_notes",[]):
         page+='<p>'+escape(note)+'</p>'
-    footer='<footer>Cant. = pallets por visita. Armado / Pallets = hora del último armado vinculado a esa visita. Cargue = fin registrado. Si solo consta el último pallet, se indica en el detalle.<br>En tractomulas, Asign. indica asignación del vacío al vehículo. La salida de origen inicia el traslado a finca. La salida final acredita la salida física tras el retorno. Una salida intermedia no acredita retorno. El cierre vehicular no acredita cierre logístico ni exportación. Pendiente indica falta de evidencia al corte.</footer>'
+    footer='<footer>Cant. = pallets por visita. Armado / Pallets = hora del último armado vinculado a esa visita. Cargue = fin registrado. Si solo consta el último pallet, se indica en el detalle.<br>En tractomulas, la salida de origen inicia el traslado a finca. La salida final acredita la salida física tras el retorno. Una salida intermedia no acredita retorno. El cierre vehicular no acredita cierre logístico ni exportación. Pendiente indica falta de evidencia al corte.</footer>'
     extra=""
     if orphan:
         extra+="<h2>Observaciones de equipos sin vehículo</h2>"
+        by_status={}
         for item in orphan:
-            extra+="<article><b>"+escape(item["id"])+"</b> · "+escape(item["detail"])+"</article>"
+            by_status.setdefault(item["detail"],[]).append(item["id"])
+        for observation,ids in by_status.items():
+            extra+="<article><b>"+escape(", ".join(ids))+"</b> · "+escape(observation)+"</article>"
     extra+='<h2>Detalle de armado y carga</h2>'
     if farms:
         extra+=table(["Finca","Primer armado","Último armado","Cargados sin salida"],[[x["id"],x["first"],x["last"],x["counts"][1]] for x in farms])
-    extra+='<p>'+escape(r["source_note"])+'</p>'
+    printed={audit.get('summary_limit') or audit.get('limitation')} if audit.get('limitation') else set()
+    def once(note):
+        if not note or note in printed:
+            return ''
+        printed.add(note)
+        return '<p>'+escape(note)+'</p>'
+    extra+=once(r['source_note'])
     for key,label in [("whatsapp","WhatsApp"),("trips","Vehículos"),("equipment","Contenedores"),("pallets","Pallets"),("errors","Errores")]:
         if key in audit:
             extra+='<p><b>'+label+'</b> · '+escape(audit[key]["scope"])+'</p>'
-    if audit.get("limitation"):
-        extra+='<p>'+escape(audit["limitation"])+'</p>'
+    extra+=once(audit.get('limitation'))
     for conflict in audit.get("conflicts",[]):
         if conflict.get("scope")=="observation":
             continue
         extra+='<article><b>'+escape(conflict["topic"])+'</b> · '+escape(" / ".join(conflict[k] for k in ("a","b","result")))+'</article>'
     for note in r["notes"]:
-        extra+='<p>'+escape(note)+'</p>'
-    if r.get("interruptions"):
-        extra+='<h2>Interrupciones definitivas en SIAL</h2>'
-        for case in r["interruptions"]:
-            extra+='<article><b>'+escape(case["farm"])+'</b>　'+escape(case["cause"])+' '+escape(case["impact"])+'</article>'
-    extra+='<h2>Estado al corte y observaciones</h2>'+''.join('<article><b>'+escape(a)+'</b>　'+escape(z)+'</article>' for a,z in r["alerts"])
+        extra+=once(note)
+    if r["alerts"]:
+        extra+='<h2>Estado al corte y observaciones</h2>'+''.join('<article><b>'+escape(a)+'</b>　'+escape(z)+'</article>' for a,z in r["alerts"])
     extra+='<p><b>Viajes anteriores</b>　'+escape(r["prior"])+'</p>'
     extra+='<h2>Bitácora y conciliación</h2>'+''.join('<article><b>'+escape(a)+'</b><br>'+escape(z)+'</article>' for a,z in r["history"])
     extra+='<h2>Detalle por viaje</h2><input aria-label="Buscar viaje" placeholder="Placa, viaje, finca o equipo" oninput="document.querySelectorAll(\'details\').forEach(d=>d.hidden=!d.textContent.toLowerCase().includes(this.value.toLowerCase()))">'+detail

@@ -95,6 +95,8 @@ def resolve_loads(raw):
             raise ValueError('Falta evidencia del orden de visitas')
         visits=t.get('visits',[])
         for i,v in enumerate(visits):
+            v.pop('_depends_on',None)
+            v.pop('_plain_start',None)
             last=i==len(visits)-1
             cells=t['cells'] if last else v['phases']
             index=(11 if tractor else 3) if last else -2
@@ -108,7 +110,7 @@ def resolve_loads(raw):
                         or (stamps and stamp<stamps[-1])):
                     raise ValueError('Secuencia de cargue incompatible con el corte')
                 stamps.append(stamp)
-                t['detail']+=f" {v['farm']} · {name} el {stamp:%d/%m a las %H:%M}."
+                t['detail']+=f" {v['farm']} · {name} "+(stamp.strftime('%H:%M') if stamp.date().isoformat()==report['day'] else stamp.strftime('%d/%m %H:%M'))+"."
             if 'last_pallet_at' not in v and 'load_end_at' not in v:
                 continue
             final='load_end_at' in v
@@ -172,6 +174,8 @@ def sequence(t,rows,visits):
                   clocked(x) for row in rows[first[0]+1:i+1]
                   for pos,x in enumerate(row) if pos>=start and pos!=end-2)
               and all(vv.get('quantity')==0 for vv in visits[first[0]+1:i+1])):
+            v['_depends_on']=first[0]
+            v['_dependent_note']=v['context']
             v['context']='Paso posterior a la salida de '+visits[first[0]]['farm']+'. '+v['context']
             messages.append(phase+' depende de la salida anterior y aún no es exigible por secuencia')
         else:
@@ -223,20 +227,26 @@ def trip_info(t, visit_rows, day):
             if not facts and not i and clocked(c[0]):
                 facts.append((datetime.fromisoformat(day+'T'+c[0]+'-05:00'),
                               f"Programación del {date.fromisoformat(day):%d/%m} a las {c[0]}"))
+            v['_plain_start']=(not tractor and len(rows)==1 and c[1]=='!' and clocked(c[0])
+                and v.get('context')=='Sin inicio de recorrido registrado.' and not v.get('cause')
+                and not any(clocked(x) for x in c[2:]) and v.get('quantity')==0)
             context=v.get('context') or t['detail']
             if v.get('cause') or v.get('impact'):
                 if not all(v.get(key,'').strip() for key in ('cause','impact','basis')):
                     raise ValueError('Causa e impacto requieren evidencia')
                 context+=' '+v['cause']+' '+v['impact']
             if facts:
-                label=max(facts)[1]
+                at,label=max(facts)
+                if at.date().isoformat()==day:
+                    label=label.replace(at.strftime(' el %d/%m a las '),' ').replace(at.strftime(' del %d/%m a las '),' ')
                 if label[-5:] not in context:
                     context=label+'. '+context
             v['context']=context
         order=sequence(t,rows,visits)
         if order:
             status+='. '+order
-        status+=f'. Visitas con ingreso {arrived} de {len(rows)}. Cargues finalizados {loaded} de {len(rows)}'
+        if len(rows)>1 or not (arrived and loaded):
+            status+=f'. Visitas con ingreso {arrived} de {len(rows)}. Cargues finalizados {loaded} de {len(rows)}'
         if pending:
             status+='. Sin ingreso registrado en '+', '.join(pending)
         if any('last_pallet_at' in v and 'load_end_at' not in v for v in visits):
@@ -313,7 +323,11 @@ def analyze(raw,visit_rows):
         active=[u for u in units+prior if u.get('trip') in ids and u.get('cross')]
         if active and all(type(u.get('cross_closed'))==bool for u in active):
             closed=sum(u['cross_closed'] for u in active)
-            r.setdefault('cross_notes',[]).append(f'Viajes del día · Cierre operativo en {closed} de {len(active)} equipos. {len(active)-closed} sin cierre registrado.')
+            missing_ids=', '.join(sorted(str(u['trip']) for u in active if not u['cross_closed']))
+            note=f'Equipos de viajes del día · Cierre operativo en {closed} de {len(active)} equipos.'
+            if missing_ids:
+                note+=' Sin cierre registrado · OP '+missing_ids+'.'
+            r.setdefault('cross_notes',[]).append(note)
     from pallets import normalize
     r["_balance"]=normalize(r)
     # Los textos libres no se reclasifican por palabras sueltas. Conservar

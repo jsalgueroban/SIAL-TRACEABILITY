@@ -68,7 +68,7 @@ def lines(balance, unique):
     data = []
     if balance.verified:
         if balance.links_known:
-            data.append(("Vínculo de origen", f"{balance.linked} vinculados a viajes · {unique-balance.linked} sin vínculo"))
+            data.append(("Vínculo de origen", f"{balance.linked} con viaje · {unique-balance.linked} sin vínculo"))
         if not balance.unclassified:
             data.append(("En puerto", f"{received+reload} en total · {received} recibidos y {reload} recargados"))
             data.append(("Descargados", f"{truck+unit} en total · {truck} de camión y {unit} de contenedor"))

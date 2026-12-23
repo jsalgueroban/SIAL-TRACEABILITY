@@ -1,3 +1,9 @@
+## Narrativa por evidencia
+
+En captura y regeneración conservar el corte original. Conciliar cada hecho por OP, visita, equipo, tipo de evento y fecha. Archivar en auditoría los textos heredados redundantes tras verificar sus hechos. Nunca eliminar observaciones únicas, contradicciones o limitaciones por semejanza textual. Conservar los campos obligatorios. En detail dejar la excepción propia o el reparto por visita, en context solo el dato que explica el pendiente. No narrar otra vez el estado calculado, horas automáticas, aprobaciones, símbolos ni totales. En viajes sin inicio usar «Sin inicio de recorrido registrado.» si está confirmado. Distinguir cero, sin registro, sin verificar y no aplica.
+
+Título con viajes abiertos y OP exportadoras. Ingresos y rutas parciales en el resumen automático. Hitos por evento y fecha, pendientes dependientes con su causa solo con orden acreditado. Fecha solo fuera de jornada. Una nota de origen y aprobación. Usar la misma frase de alcance en source_note y summary_limit si son equivalentes. Conservar la limitación técnica distinta. Explicar una vez el equipo anterior en Tractomulas y documentar su base en auditoría. Dejar el cierre por viaje al cálculo automático con prior_units_verified. Consolidar cantidades y excepciones solo bajo Pallets. No cambiar matrices, barras, controles ni criterios de cierre.
+
 # Interpretación del corte
 
 Conservar plantilla, secciones, leyendas, filas, indicadores y orden. El generador interpreta una copia del corte validado y completa los textos existentes. No contar dos veces las conclusiones en lead, notes, context, detail o cross_notes. Para versiones históricas identificar fecha y hora originales, sin afirmar una nueva consulta.

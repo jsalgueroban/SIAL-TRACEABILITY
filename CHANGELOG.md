@@ -1,3 +1,7 @@
+## 1.8.0
+
+Pendientes por viaje y dependencia, hitos cronológicos, observaciones agrupadas y alcance único. Sin cambios en matrices ni indicadores.
+
 ## 1.7.0
 
 Una sola conciliación por finca para tabla, consolidados y excepciones. Notas de pallets bajo su tabla, separadas del resumen y del crossdocking.
