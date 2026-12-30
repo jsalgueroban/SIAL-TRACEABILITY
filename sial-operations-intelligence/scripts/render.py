@@ -32,6 +32,8 @@ def browser_path():
 
 def publish(report, output, previous=None):
     from quality import layout,evidence
+    from transport import reconcile
+    reconcile(report)
     evidence(report)
     from review import review
     review(report)

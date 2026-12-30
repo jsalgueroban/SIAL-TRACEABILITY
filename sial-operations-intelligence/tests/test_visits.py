@@ -28,7 +28,7 @@ class Visits(unittest.TestCase):
         for value in ("Visitas previstas · 2","Puerto al terminar la ruta","En camión",
                       "Salida de puerto · 1","Cargue confirmado en A.","01/12 12:40"):
             self.assertIn(value,page)
-        self.assertEqual(full.count("<details>"),1)
+        self.assertEqual(full.count('<article class="trip">'),1)
 
     def test_bad_visit(self):
         for field,value in [("quantity",-1),("quantity",True),("vehicle_events",{}),("farm","")]:

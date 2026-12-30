@@ -15,3 +15,12 @@ Blanco, borde azul #005CAA, título azul y porcentaje a la derecha. Fecha de pro
 
 ## Control de aceptación
 Usar la misma entrada validada para los tres formatos. Revisar las cinco fracciones contra sus conjuntos y las salidas frente a la traza. Comparar sumas de pallets, inspecciones por lugar y casos sin OP. Revisar títulos, nombres largos, notas, pie, ausencia de recortes y filtros interactivos. No reutilizar textos de jornadas anteriores. En revisiones visuales mantener datos y explicaciones del corte original, versionar salidas. Verificar con casos sintéticos de volumen variable y sin programación.
+
+## Matriz corporativa
+Conservar las matrices por visita, los traslados por separado y la primera fase pendiente. La conciliación extensa se consulta en el HTML. Para cada equipo de crossdocking registrar en units[].movements los enteros unloaded y reloaded si están acreditados al mismo cierre que load_snapshot. Verificar origen menos descargas más recargas contra saldo. Sin evidencia omitir movements y mostrar s/v. Distinguir cierre operativo de exportación.
+
+### Notas y pie
+Mostrar la finca, el cargue en puerto y el cierre con día y hora en la matriz de crossdocking. Usar cross_notes para hechos adicionales y cross_pending para verificaciones pendientes, ambas listas de textos independientes. No repetir balances ni hitos tabulados. Diferenciar hora de cargue de hora de recarga individual. Conservar literalmente los textos aprobados. Separar las definiciones de carga, recorrido y estado de la línea de fuente, programación y corte.
+
+### Lectura por sección
+En cada matriz ubicar primero los registros, luego los hechos adicionales en azul y las verificaciones abiertas en ámbar. Omitir bloques vacíos. Los pendientes de cada visita se presentan junto a su tipo de vehículo. No duplicarlos en las notas. Reservar Camiones y Tractomulas para hechos complementarios. Los traslados muestran el tiempo desde el último hito o la programación. La conciliación completa se conserva en el HTML. Para pallets usar pallet_notes y, si hay acciones verificadas, pallet_pending como listas de texto. No deducir pendientes de la cantidad de cajas.

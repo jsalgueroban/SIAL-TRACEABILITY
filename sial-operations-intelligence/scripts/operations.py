@@ -14,7 +14,7 @@ def time(value):
     return dt.astimezone(CO)
 
 
-def load_cut(path, day):
+def load_cut(path, day, *, historical=False):
     report=json.loads(path.read_text(encoding="utf-8-sig"))
     if not isinstance(report,dict) or report.get("format")!="sial-daily-v1" or report.get("day")!=day.isoformat():
         raise ValueError("Formato o día incorrecto")
@@ -31,6 +31,9 @@ def load_cut(path, day):
         raise ValueError("Total de pallets inválido")
     if "events" in report or "credentials" in report:
         raise ValueError("Usar únicamente el corte agregado")
+    if not historical or "transport" in report.get("audit", {}):
+        from transport import reconcile
+        reconcile(report)
     from quality import evidence
     evidence(report)
     from review import review
@@ -50,7 +53,7 @@ def main():
     args=parser.parse_args()
     try:
         report=load_cut(args.web_cut,args.day)
-        previous=load_cut(args.previous,args.day) if args.previous else None
+        previous=load_cut(args.previous,args.day,historical=True) if args.previous else None
         if previous:
             validate(previous)
         if args.validate_only:

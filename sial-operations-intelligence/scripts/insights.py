@@ -283,12 +283,13 @@ def analyze(raw,visit_rows):
                     if (at>cut or at.date()<date.fromisoformat(r['day']) or
                             at.strftime('%H:%M') not in [c[j] for j in indices]):
                         raise ValueError('Hora de contexto incompatible con la matriz')
-        counts.append(trip_info(t,visit_rows,r['day']))
+        if t.get('route')!='port':
+            counts.append(trip_info(t,visit_rows,r['day']))
         quantities=[v.get('quantity') for v in t.get('visits',[])]
         if quantities and all(type(q)==int for q in quantities) and t['id'] in manifest:
             if sum(quantities)!=manifest[t['id']]['count']:
                 raise ValueError('Cantidad por visita distinta del manifiesto de la OP '+str(t['id']))
-    if trips and r.get('trips_verified') and all(t.get('visits') for t in trips):
+    if counts and r.get('trips_verified') and all(t.get('visits') for t in trips if t.get('route')!='port'):
         arrivals,loads,total,returns=map(sum,zip(*counts))
         missing=sum(a==0 for a,_,_,_ in counts)
         partial=sum(0<a<n for a,_,n,_ in counts)
@@ -298,7 +299,7 @@ def analyze(raw,visit_rows):
         if partial:
             summary+=f' Rutas con visitas parciales · {partial}.'
         r['lead']=' '.join(filter(None,[r.get('lead','').strip(),summary]))
-        r['notes'].append(f'Fin de cargue registrado en {loads} de {total} visitas. Retorno a puerto o zona externa en {returns} de {len(trips)} viajes.')
+        r['notes'].append(f'Fin de cargue registrado en {loads} de {total} visitas. Retorno a puerto o zona externa en {returns} de {len(counts)} viajes a finca.')
     for u in units:
         if not u.get('trip') and any(k in u for k in ('internal_status','external_status','dispatch_ready')):
             u['detail']=u['detail']+' '+equipment_status(u,cut)
@@ -319,6 +320,8 @@ def analyze(raw,visit_rows):
     if r.get('equipment_verified') and r.get('trips_verified') and r.get('audit',{}).get('prior_units_verified') is True:
         for t in trips:
             if t['kind']=='Tractomula' and not any(x.get('trip')==t['id'] for x in units+prior):
+                if t.get('route')=='port' and (t.get('no_equipment')=='vehicle_trace' or t.get('transfer')) and 'transport' in r['audit']:
+                    continue
                 raise ValueError('Falta conciliar un equipo de la jornada')
         active=[u for u in units+prior if u.get('trip') in ids and u.get('cross')]
         if active and all(type(u.get('cross_closed'))==bool for u in active):
@@ -327,7 +330,9 @@ def analyze(raw,visit_rows):
             note=f'Equipos de viajes del día · Cierre operativo en {closed} de {len(active)} equipos.'
             if missing_ids:
                 note+=' Sin cierre registrado · OP '+missing_ids+'.'
-            r.setdefault('cross_notes',[]).append(note)
+            # La tabla ya presenta el mismo conjunto y su cierre.
+            if missing_ids or active != [u for u in units if u.get('cross')]:
+                r.setdefault('cross_notes',[]).append(note)
     from pallets import normalize
     r["_balance"]=normalize(r)
     # Los textos libres no se reclasifican por palabras sueltas. Conservar

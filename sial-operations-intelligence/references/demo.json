@@ -12,6 +12,7 @@
     {
       "id": "1",
       "kind": "Camión",
+      "route": "farm",
       "label": "1 · DEMO · Finca A",
       "cells": [
         "08:00",
@@ -88,6 +89,7 @@
   "company": "C.I. BANASAN S.A.S.",
   "pallets_verified": true,
   "audit": {
+    "transport": {"total":1,"rows":[{"id":"1","plate":"DEMO","kind":"Camión","capacity":10,"destination":"A","scheduled":"2026-01-08T08:00-05:00"}]},
     "fresh": true,
     "conflicts": [],
     "whatsapp": {

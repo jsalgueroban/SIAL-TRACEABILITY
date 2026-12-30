@@ -1,3 +1,10 @@
+## 1.11.0
+
+- Concilia las OP con Transporte y separa los traslados a puerto de las visitas a finca. Para generar un nuevo reporte se requiere el listado independiente en `audit.transport` y la ruta de cada OP. Los cortes históricos compatibles se pueden usar para comparar.
+- Presenta las observaciones y los pendientes junto a cada matriz. El HTML permite buscar una operación desde su fila y consultar la trazabilidad completa.
+- Separa los cierres administrativos de las salidas físicas. Distingue los manifiestos de origen, las recargas, los cierres operativos de crossdocking y la exportación.
+- Valida las matrices, la identificación de equipos y el balance de los movimientos declarados. Incluye pruebas y un ejemplo ficticio actualizado.
+
 ## 1.8.0
 
 Pendientes por viaje y dependencia, hitos cronológicos, observaciones agrupadas y alcance único. Sin cambios en matrices ni indicadores.
