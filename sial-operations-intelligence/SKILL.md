@@ -5,6 +5,8 @@ description: Activar para «genera el reporte de la operación» o seguimiento d
 
 # Seguimiento de operaciones SIAL
 
+Para incidentes, cortes y revisiones aplicar [perfiles y cronología](references/incidentes.md) tras resolver el inicio y antes de redactar. Conservar íntegros el control editorial y el diseño oficial.
+
 ## Actualización automática antes de iniciar
 
 Para cada nueva solicitud de generación o actualización de reporte, antes del formulario, las sesiones y la captura, ejecutar una vez desde fuera de la carpeta de la skill `python -B "<ruta absoluta de esta skill>/scripts/auto_update.py"`. Usar la instalación activa y sustituir el marcador por su ruta real. No solicitar confirmación para este paso. No ejecutarlo durante una generación ya iniciada, al reanudarla, en consultas, pruebas, mantenimiento ni validaciones de archivos.
@@ -16,7 +18,7 @@ Para cada nueva solicitud de generación o actualización de reporte, antes del 
 Si el usuario solicita actualizar o instalar SIAL Traceability, seguir AGENTS.md de https://github.com/jsalgueroban/SIAL-TRACEABILITY.git en su última etiqueta estable. No iniciar reportes ni actualizar durante un reporte.
 
 ## Control obligatorio
-Versión 1.11.0. Antes de extraer viajes aplicar [conciliación de Transporte](references/transport.md). Aplicar la narrativa por evidencia de references/insights.md también al regenerar cortes. Aplicar [normalización por tema](references/insights.md#normalización-por-tema) antes de redactar el corte. Aplicar [interpretación operativa](references/insights.md) en captura y revisión. Para cada corte aplicar [visitas, cantidades y pendientes](references/visits.md). Abrir únicamente la copia instalada. Antes de calcular los indicadores aplicar [clasificación de arrastres](references/prior.md). Al recibir una orden breve de reporte, aplicar esta guía sin consultar historiales. Confirmar el producto si hay ambigüedad. Leer [controles de publicación](references/release.md) antes de extraer.
+Versión 1.12.0. Antes de extraer viajes aplicar [conciliación de Transporte](references/transport.md). Aplicar la narrativa por evidencia de references/insights.md también al regenerar cortes. Aplicar [normalización por tema](references/insights.md#normalización-por-tema) antes de redactar el corte. Aplicar [interpretación operativa](references/insights.md) en captura y revisión. Para cada corte aplicar [visitas, cantidades y pendientes](references/visits.md). Abrir únicamente la copia instalada. Antes de calcular los indicadores aplicar [clasificación de arrastres](references/prior.md). Al recibir una orden breve de reporte, aplicar esta guía sin consultar historiales. Confirmar el producto si hay ambigüedad. Leer [controles de publicación](references/release.md) antes de extraer.
 Aplicar primero [navegación interna y alcance opcional](references/internal.md). Prevalece sobre cualquier indicación de Chrome o WhatsApp obligatorio. Solo para Chrome externo aplicar [reserva y recuperación](references/chrome.md).
 Antes de buscar contexto, limitarse a este paquete y las respuestas de la ejecución actual. No listar ni leer hilos, recuerdos, informes o carpetas de ejecuciones anteriores para identificar la operación. Si no está claro el producto, confirmarlo en el formulario inicial.
 Leer [ejecución por lotes y aprobación editorial](references/proposal.md) antes de iniciar. Prevalece sobre instrucciones anteriores de consulta y cierre. Ningún texto derivado de WhatsApp entra en los entregables sin que el solicitante haya visto y decidido la propuesta exacta.
