@@ -1,3 +1,7 @@
+## 1.12.0
+
+- Incorpora cuatro perfiles de reporte y una revisión editorial por visita. Los avisos son orientativos y conservan los controles de cobertura y aprobación. No requiere migrar cortes.
+
 ## 1.11.0
 
 - Concilia las OP con Transporte y separa los traslados a puerto de las visitas a finca. Para generar un nuevo reporte se requiere el listado independiente en `audit.transport` y la ruta de cada OP. Los cortes históricos compatibles se pueden usar para comparar.

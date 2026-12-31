@@ -1,0 +1,18 @@
+# Incidentes por visita y audiencia
+
+## Selección
+Aplicar el destinatario explícito sin añadir preguntas cuando esté claro. Sin indicación conservar el reporte habitual. El perfil modifica la redacción de los campos existentes, nunca el universo, diseño, indicadores, permisos o exigencias de aprobación.
+- Gerencial. En title y lead priorizar resultados, cantidad de viajes únicos afectados, impacto y recuperaciones. Evitar códigos técnicos.
+- Operativo. En interruptions y detail identificar por rol el paso cumplido u omitido, secuencia, bloqueo y situación al corte.
+- Interno de desarrollo. En detail y alerts incorporar cronología, errores correlacionados, discrepancias, evidencia contraria y preguntas funcionales. No encargar validaciones, pruebas ni tareas a Desarrollo. «Sé directo» exige precisión sin culpar por inferencia.
+- Soporte. En notas y detalle distinguir orientación, qué hizo el usuario, hito que acredita recuperación, casos abiertos y próxima acción segura.
+
+## Reconstrucción antes de redactar
+Por OP y visita ordenar por fecha y hora de Colombia la programación y lo ocurrido. Identificar actor por rol o finca, última acción acreditada, primer desvío, consecuencia en la siguiente parada y puerto, orientación, recuperación y estado al corte. Separar evento, sincronización y hora del mensaje. Si el viaje cruza medianoche incluir el día. Citar evidencia y cobertura en el espacio permitido. Mantener cada texto de WhatsApp aprobado literalmente. Para cambios de ese texto volver al formulario por caso. No importar la bitácora como fuente ni reabrir un corte al corregir estilo.
+Separar lo que ocurrió físicamente de lo registrado. Despacho físico sin salida, recepción física con ruta incompleta, placa sustituta, cierre digital con discrepancia y continuidad externa son situaciones diferentes. Usar «sin confirmar» en el eje desconocido. Un cierre posterior corrige la situación actual sin borrar la interrupción. Conservar la fecha de programación. No convertir cantidad de fincas, intentos o causas en número de viajes.
+Clasificación múltiple de trabajo por incidente. Error operativo solo con regla y acción demostradas, falta de acompañamiento, relevo sin seguimiento, infraestructura, posible defecto funcional, contingencia logística, operación externa o causa indeterminada. Distinguir confirmado, reportado e inferido por cada factor. Una falla eléctrica no demuestra pérdida del cargue. Una finca externa no incumple por carecer de registro si no usa SIAL.
+En cause explicar el primer bloqueo y en impact el efecto. Separar acciones de dos fincas incluso en una misma fila. Ejemplo ficticio «A las 16:10 la finca B registró el ingreso antes de la visita prevista en A. Entre las 16:20 y las 16:25 SIAL rechazó el ingreso en A por la visita activa en B. A continuó fuera de la aplicación. B registró la salida sin vincular los pallets». Solo afirmar el nexo cuando la traza, regla o aclaración lo respalde.
+Para escenarios descubiertos usar una alerta existente. Primero narrar el hecho, luego plantear qué habría ocurrido con el flujo completado y finalmente la decisión pendiente. Incluir carga, custodia, sustitución, precinto y cierre cuando corresponda. Diferenciar borrador hipotético de rechazo demostrado. No inventar defectos ni repetir notas en el resumen.
+
+## Revisión
+Antes de --validate-only ejecutar python -B scripts/lectura_editorial.py PERFIL CORTE.json con gerencial, operativo, interno o soporte. Revisar avisos por OP, corregir la redacción con evidencia o declarar límites. Los avisos no reemplazan controles oficiales. Comparar después HTML, PDF y PNG con las decisiones y el corte.
